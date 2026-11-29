@@ -789,7 +789,9 @@ The real website REALITY imitates, written as a domain and a port, for example `
 
 > `xver`: `0`.
 
-Whether the server adds a PROXY protocol line when it forwards a connection to the `target`. That line tells the target the visitor's real address. Without it, the target only sees the server's own address, because the server is the one opening the connection to it.
+Whether the server adds a PROXY protocol line when it forwards a connection to the `target`. The main use case, is for when the target, is something under your own control.
+
+The PROXY protocol line tells the target the visitor's real address. Without it, the target only sees the server's own address, because the server is the one opening the connection to it.
 
 **Jerry sets:** `0`, the default, which means the line is not sent.
 
@@ -802,13 +804,21 @@ Whether the server adds a PROXY protocol line when it forwards a connection to t
 | `0`        | No line is sent.                                                |
 | `1` or `2` | The line is sent, in that version of the PROXY protocol format. |
 
-- **Note:** this is the same PROXY protocol as `acceptProxyProtocol` in 1.5.2, pointed the other way. There the server would read the line. Here it would write it.
+- **Note:** this is the same PROXY protocol as `acceptProxyProtocol` in 1.5.2, pointed the other way. There , you tell the Xray on the server to expect the PROXY line. Here, you telling Xray to write & include it.
 
 ###### 1.5.4.4 `serverNames`
 
 > `serverNames`: `["<DECOY DOMAIN>"]`, one name.
 
-The list of server names a client may put in its hello. It is required. If the name in a hello is not on this list, the connection fails and is forwarded to the `target`. This is the first check the server makes, before it looks at the token.
+The list of server names (SNI values) the server accepts. It is required. A client has to send a hello whose server name is on this list, or it fails REALITY's check.
+
+How the check works:
+
+1. A website's certificate can list several names, called its **SAN (Subject Alternative Name) list**. Any of them is a name the real site would accept, which is why this field is a list.
+2. REALITY checks the name before anything else. It is an earlier gate than the token: it runs before the server reads the 32 bytes of the session ID.
+3. A hello whose server name is not on the list fails on the spot. The connection is forwarded to the `target`, and the token is never looked at.
+
+The client sends one name, and it has to equal an entry on the list exactly.
 
 **Jerry sets:** one name, the decoy's own domain, the same one used in `target`.
 
@@ -817,23 +827,215 @@ The list of server names a client may put in its hello. It is required. If the n
 
 *FYI:*
 
-- **Which names are valid:** names the target itself would accept, which in practice means the names on its certificate.
+- **Which names are valid:** the names on the target's certificate.
 - **No wildcards:** `*` is not supported.
-- **An empty string in the list:** the server then also accepts a hello that carries no server name at all, and the client sets its server name to an IP address. The target has to be a site that does not reject such a hello.
+- **An empty string in the list:** the server then also accepts a hello that carries no server name at all, and the client sets its server name to an IP address. The target has to be a site that does not reject such a hello. I recommend not using this, because majority of web traffic does ship with an SNI, so including one should help your traffic blend in easier.
 
 ###### 1.5.4.5 `privateKey`
 
 > `privateKey`: `<GENERATED: xray x25519, the private half>`.
 
-The server's permanent X25519 private key. It is required. Its public half is handed to the client in the link, before any connection is made, which is why REALITY needs no certificate from a certificate authority.
+The server's pinned (permanent) X25519 private key. Reality combines this with x25519 public key read from the client TLS hello to arrive at the secret for reading the session_id token.
 
-**Jerry sets:** a key pair generated on the server with `xray x25519`. The private half goes here. The public half goes into the client's link.
+It follows the same pattern as SSH, where the client keeps the server's public key ahead of time. The pattern is the same, but the key is not: an SSH host key signs, while this one is only ever used for the key exchange.
+
+The private half is held by the server, the public half is handed to the client's config. The pinning is why REALITY needs no certificate from a certificate authority.
+
+**Jerry sets:** a key pair generated on the server with `xray x25519`.
 
 - **How it is used:** the client already holds the public half, so it can combine it with a fresh key of its own before sending anything. The server combines the client's fresh key with this private key and arrives at the same secret.
 - **What the secret does:** two jobs. It unlocks the token hidden in the client's hello, which is how the server recognizes its client. And it stamps the temporary certificate the server sends back, which is how the client recognizes its server.
 - **Keep the link private:** anyone who holds the public half can pass this check.
 
+*💀💀💀WARNING💀💀💀:*
+> The pinned key pair, shifts the burden of OPSEC to YOU. Don't share around your client config willy nilly. Don't use online URI or QR code parsers!
+
 *FYI:*
 
 - **The public half can be rebuilt** from the private one with `xray x25519 -i <private key>`.
 - **On the client's side** the public half is called `password`. It used to be called `publicKey`, and was renamed because it must not be made public.
+
+###### 1.5.4.6 `minClientVer` and 1.5.4.7 `maxClientVer`
+
+> `minClientVer`: `""`. `maxClientVer`: `""`.
+
+The lowest and the highest Xray version a client may run. The version the client sends over in session_id token, has to be inside this range. The client's version travels inside the hidden token in its hello. A client outside the range fails REALITY's check, even though its token unlocked.
+
+**Jerry sets:** both empty, the default, which means no limit.
+
+- **Why:** the limits exist to push many users onto a newer client. Jerry's server has one user, who controls both ends.
+
+*FYI:*
+
+- **Format:** `x.y.z`, for example `25.8.3`.
+- **Leaving one of them empty** removes that side of the limit.
+
+###### 1.5.4.8 `maxTimeDiff`
+
+> `maxTimeDiff`: `0`.
+
+The largest allowed gap, in milliseconds, between the client's clock and the server's. The client writes the current time into the hidden token in its hello. The server compares it with its own clock, and a client whose time is off by more than this value fails REALITY's check.
+
+**Jerry sets:** `0`, the default, which turns the check off.
+
+- **Why:** the check adds little. It would reject an old hello that someone recorded and sent again, but a replayed hello cannot complete the handshake anyway. And it has a real cost: a device whose clock is wrong gets locked out, with nothing to tell the user why.
+
+*FYI:*
+
+- **Unit:** milliseconds.
+
+###### 1.5.4.9 `shortIds`
+
+> `shortIds`: `["<GENERATED: openssl rand -hex 8>"]`, one ID.
+
+The list of short IDs the server accepts. It is required. The client writes its short ID into the hidden token in its hello, and a client whose ID is not on this list fails REALITY's check.
+
+**Jerry sets:** one ID of 16 random hex characters, generated on the server with `openssl rand -hex 8`. The same ID goes into the client's link.
+
+- **Why random:** so the ID cannot be guessed. This matters once there are several IDs: a client whose ID was deleted still holds the public half of the server's key pair and could try other values.
+- **Why not empty:** the list is allowed to contain an empty string, which makes the server accept a client with no short ID at all. That turns this check into one that checks nothing.
+- **Why one:** Jerry creates one client.
+
+*FYI:*
+
+- **What several IDs are for:** telling clients apart. With one ID per device, a lost device can be cut off by deleting its entry, without touching the others. It's also better OPSEC if multiple people are using the VPN.
+- **Format:** hex characters, at most 16, and an even number of them. A shorter short ID is padded with zeros up to 16.
+
+###### 1.5.4.10 `mldsa65Seed`
+
+> `mldsa65Seed`: `""`, the default. The feature is off.
+
+The private half of an ML-DSA-65 key pair. When it is set, the server adds a post-quantum signature to the temporary certificate it sends to a REALITY client. It is a second proof that the server is the real one, next to the stamp REALITY already puts on that certificate. The client checks it with the public half, which travels in the link as `mldsa65Verify`.
+
+**Jerry sets:** `""`. The feature stays off. No quantum computer that can break X25519 is known to exist today, and traffic recorded today is already protected against a future one. That leaves this feature little to add, and it has a cost.
+
+- **It covers identity, not secrecy:** the signature only proves who the server is at the moment a client connects. It encrypts nothing. Traffic that is recorded today and attacked later is protected by `decryption` (1.4.3), not by this.
+- **The attack it stops needs three things at once:** a quantum computer that can break X25519, a leaked client link, and a position on the network path between the client and the server. All three have to hold while the server is still in use.
+- **It costs two things:** the decoy's certificate must be larger than 3500 bytes, which narrows the choice of decoy, and the link grows by roughly 2,600 characters.
+
+*FYI:*
+
+- **Generation:** `xray mldsa65` prints the key pair. The private half is the seed, and the public half is the client's `mldsa65Verify`.
+- **Why the 3500 bytes:** the signature makes the temporary certificate larger. If the decoy's real certificate is small, the size of the reply distinguishes the server from the decoy.
+- **Checking a decoy:** `xray tls ping <DECOY DOMAIN>` shows the size of its certificate.
+- **Full post-quantum setup:** the decoy must also support the hybrid key exchange X25519MLKEM768. The same command shows it.
+- **Old clients:** the signature is added as a certificate extension, so a client that does not use the feature is not affected.
+
+###### 1.5.4.11 `limitFallbackUpload` and 1.5.4.12 `limitFallbackDownload`
+
+> `limitFallbackUpload`, `limitFallbackDownload`: `{ "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 }` each, the defaults. The limit is off.
+
+A speed limit for connections that fail REALITY's check and are forwarded to the decoy. There is one object per direction, and both hold the same three fields.
+
+The problem it addresses: the server forwards every failed connection to the decoy, and it does so for anyone. **With a decoy that sits on a free CDN, other people can use the server as a relay to that CDN, on the server's bandwidth.**
+
+**Jerry sets:** every value to `0`, in both directions. The limit stays off.
+
+| Field              | Jerry sets | Meaning                                                             |
+| ------------------ | ---------- | ------------------------------------------------------------------- |
+| `afterBytes`       | `0`        | Bytes let through at full speed before the limit starts.            |
+| `bytesPerSec`      | `0`        | The speed after that, in bytes per second. `0` turns the limit off. |
+| `burstBytesPerSec` | `0`        | The most a quiet connection can save up and then send at once.      |
+
+- **Why off:** with a decoy on the same network (ASN) as the server, the manual calls the limit probably unnecessary. It is meant for the case where the decoy has to be a free CDN.
+- **Why not on as a precaution:** the limit is itself a fingerprint. The manual does not recommend it, and asks panels and setup scripts that enable it to randomize the values. Jerry is such a script and never enables it, so there is nothing to randomize.
+
+**Warning:** Jerry does not stop a user from choosing a decoy on a CDN. With such a decoy and the limit off, the relay problem above applies.
+
+*FYI:*
+
+- **Scope:** the limit applies to each failed connection separately. A client that passes REALITY's check is never limited.
+- **`burstBytesPerSec`:** only has an effect when it is larger than `bytesPerSec`.
+
+*💀💀💀WARNING💀💀💀:*
+> Don't use a CDN as the `target`. If you do, make sure you implement randomized limits so your server does not become an unpaid accelerator node!!!
+
+##### 1.5.5 `finalmask`
+
+> `finalmask`: `{}`, empty. No mask is applied.
+
+An optional layer of disguise that sits outside TLS. On the wire it is the first thing after the TCP / UDP header, in front of the TLS data, and anyone watching can see it.
+
+```text
+IP + TCP + [finalmask: Optional] + TLS + [method: Optional -- usually for a node in between] + VLESS header + data
+
+[finalmask]  outside TLS, in the clear.     Jerry: {}, nothing there.
+[method]     inside TLS. Encrypted.         Jerry: raw, nothing there.
+```
+
+A mask changes what the watcher sees at that position: it can put other bytes in front of the TLS data, cut the data into smaller pieces, or re-encode it. It holds three groups: `tcp` (a list of masks for TCP), `udp` (a list of masks for UDP), and `quicParams` (tuning for methods built on QUIC).
+
+**Jerry sets:** `{}`. Nothing is placed in front of TLS, so the TCP payload starts with TLS. Reality's strategy is to disguise as HTTPS over port 443, so there is no use case I can think of given the stack Jerry uses.
+
+- **`udp` masks and `quicParams` do not apply:** `raw` runs over TCP, and `quicParams` only affects XHTTP over HTTP/3, Hysteria, and MASQUE.
+- **`header-custom` and `sudoku` work against the disguise:** with either one, the TCP payload no longer looks like TLS.
+- **`fragment` has nothing to hide:** it splits the TLS client hello to get past blocking by server name. With REALITY, the name in the hello is the decoy's. If DPI is blocking by name, this option can come in handy. It would be set on the client, through the link (`fm=`), because the hello is sent by the client. The server's value stays `{}`.
+- **`filter` is not a disguise:** it allows or blocks clients by source IP address. Jerry does not restrict clients by address.
+
+Fields Jerry does not write: `tcp`, `udp`, `quicParams`.
+
+*FYI:*
+
+- **Order:** with several masks in one list, the first entry sits closest to TLS.
+- **TCP masks:** `header-custom`, `fragment`, `sudoku`, `filter`.
+- **UDP masks:** `header-custom`, `mkcp-legacy`, `noise`, `salamander`, `sudoku`, `xdns`, `xicmp`, `realm`, `udphop`, `filter`.
+- **Where it is useful:** protocols with no disguise of their own. WireGuard is the manual's example. Its handshake packets always start with the same bytes and have a fixed size, so a censor can match them with one simple rule. A mask changes how the packet starts, and the rule stops matching.
+
+##### 1.5.6 `sockopt`
+
+> `sockopt`: `{}`, empty. Every socket option keeps the kernel's default.
+
+Xray's interface to the kernel's socket options. A socket option is a setting on one socket. An application cannot change a socket directly, so it asks the kernel to do it.
+
+How a socket option works:
+
+1. **Ownership:** a socket is a C struct in the kernel's memory. No application is allowed to access kernel memory.
+2. **The problem:** an application may still need to change how the kernel handles its socket.
+3. **The handle:** the `socket()` syscall makes the kernel allocate the struct and return a file descriptor (fd) to the application. The fd is a handle to the struct, not the struct itself.
+4. **The fix:** the `setsockopt()` syscall. The application passes the fd, the option it wants to change, and the new value. The kernel writes that value into the struct. The kernel reads the struct whenever it handles the socket, so the new value replaces the default behavior from then on.
+5. **Xray's `sockopt`:** the config-file form of those calls. One call sets one option. For each field written in `sockopt`, Xray makes the matching `setsockopt()` call on the sockets it creates for this inbound. On this inbound, a field that is not written causes no call for that option, so the kernel's default stays.
+
+```c
+int fd = socket(AF_INET, SOCK_STREAM, 0);                // the kernel builds the struct and returns a handle
+setsockopt(fd, IPPROTO_TCP, TCP_CONGESTION, "bbr", 3);   // "on that struct, set this option to this value"
+```
+
+The object holds four kinds of entries:
+
+- **TCP socket options:** named fields for options that exist only on TCP sockets. Their names start with `tcp`.
+- **General socket options:** named fields for options that exist on any socket. Their names carry no prefix.
+- **`customSockopt`:** raw access. It sets any socket option by its number, including the ones Xray has no named field for, such as the kernel's UDP socket options. It is meant for advanced users. The named fields are the guarded route.
+- **Xray's own settings:** entries that are not socket options. They are kept here because they also concern how a connection gets made.
+
+Every field, by kind:
+
+| Kind                   | Field                  | What it does                                                                |
+| ---------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| TCP socket options     | `tcpFastOpen`          | TCP Fast Open: data can ride in the first packet of the handshake.          |
+|                        | `tcpMaxSeg`            | Largest piece of data put into one TCP packet.                              |
+|                        | `tcpKeepAliveIdle`     | Idle time before the kernel starts probing a silent connection.             |
+|                        | `tcpKeepAliveInterval` | Time between those probes.                                                  |
+|                        | `tcpUserTimeout`       | How long sent data may stay unanswered before the connection is dropped.    |
+|                        | `tcpcongestion`        | Which algorithm decides the sending speed (`bbr`, `cubic`, `reno`).         |
+|                        | `tcpWindowClamp`       | Upper bound on the receive window the socket advertises.                    |
+|                        | `tcpMptcp`             | Multipath TCP: one connection over several network paths.                   |
+| General socket options | `mark`                 | Tags the socket's packets with a number that firewall rules can match.      |
+|                        | `interface`            | Binds the connection to one named network interface.                        |
+|                        | `tproxy`               | Transparent proxy mode (`redirect`, `tproxy`, `off`).                       |
+|                        | `V6Only`               | When listening on `::`, accept IPv6 connections only.                       |
+| Raw access             | `customSockopt`        | Sets any socket option by its number, at a level you name.                  |
+| UDP socket options     | no named field         | Kernel example: `UDP_CORK` collects several writes into one packet.         |
+| Xray's own settings    | `domainStrategy`       | How a destination name is turned into an address before connecting.         |
+|                        | `happyEyeballs`        | Tries several addresses of one name at once and keeps the first to connect. |
+|                        | `dialerProxy`          | Sends the connection through another outbound (chained proxies).            |
+|                        | `addressPortStrategy`  | Takes the target address or port from SRV or TXT DNS records.               |
+|                        | `acceptProxyProtocol`  | The inbound expects a PROXY protocol header from a proxy in front.          |
+|                        | `trustedXForwardedFor` | Which `X-Forwarded-For` senders may override the client's address.          |
+
+**Jerry sets:** `{}`. Nothing in Jerry's design needs a socket option on the inbound, so Xray makes no call and every option keeps the kernel's default.
+
+TODO: `tcpcongestion`. The manual recommends `bbr`. Decide whether Jerry sets it here, sets it system-wide during server setup, or leaves it alone.
+
+TODO: the keep-alive and timeout fields (`tcpKeepAliveInterval`, `tcpKeepAliveIdle`, `tcpUserTimeout`) belong to the open timeouts question.
+
+*FYI:* `sockopt` exists on outbounds too. For Freedom it is the only part of `streamSettings` that applies, and Jerry uses `domainStrategy` there (see 2).
