@@ -380,8 +380,8 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 1.6       "tag": "identifier",
 1.7       "sniffing": {
             "enabled": true,
-            "destOverride": ["http", "tls"]
-          }
+            "destOverride": ["http", "tls", "quic"]
+                      }
         }
       ]
 }
@@ -530,6 +530,13 @@ The flow control mode for the inbound. It decides how the traffic inside the lin
 - **Why here and not on the user:** a non-empty value at this level cannot be switched off from a user entry, because an empty user `flow` falls back to it. Vision is therefore on for every user.
 - **The client's link** carries the same value, since both ends of the link have to use the same mode.
 
+**Vision and QUIC:** by default, Vision blocks QUIC. This happens on the client's device, before anything enters the tunnel: UDP traffic to port 443 is intercepted there, and the browser falls back to HTTPS over TCP.
+
+There are two reasons for the block. First, Vision cannot do its job on QUIC. Its padding and pass-through are built for TLS over TCP, and QUIC traffic gets neither. Second, speed. With HTTPS over TCP, the data is encrypted once, by the browser: after the handshake, Vision lets the browser's TLS 1.3 data through without the outer layer encrypting it again. QUIC would instead run on top of the tunnel's TCP, with both layers resending and pacing. Jerry keeps this default.
+
+**WARNING: Use `-udp443` at your own risk:**
+> the block can be turned off on the client, by setting the flow there to `xtls-rprx-vision-udp443`. The server needs no change. QUIC then goes through the tunnel, but Vision does not work on those connections: no padding and no pass-through. Use it if you use programs that only speak QUIC , but be wary of the trade-off.
+
 *FYI:*
 
 | Value              | What it means                        |
@@ -608,7 +615,7 @@ The manual groups the settings into three layers:
 1.5.3       "security": "reality",
 1.5.4       "realitySettings": { "<12 fields, see 1.5.4>" },
 1.5.5       "finalmask": {},
-1.5.6       "sockopt": {}
+1.5.6       "sockopt": { "tcpcongestion": "bbr" }
           }
 }
 ```
@@ -983,7 +990,7 @@ Fields Jerry does not write: `tcp`, `udp`, `quicParams`.
 
 ##### 1.5.6 `sockopt`
 
-> `sockopt`: `{}`, empty. Every socket option keeps the kernel's default.
+> `sockopt`: `{ "tcpcongestion": "bbr" }`. One option is set. Every other socket option keeps the kernel's default.
 
 Xray's interface to the kernel's socket options. A socket option is a setting on one socket. An application cannot change a socket directly, so it asks the kernel to do it.
 
@@ -999,6 +1006,8 @@ How a socket option works:
 int fd = socket(AF_INET, SOCK_STREAM, 0);                // the kernel builds the struct and returns a handle
 setsockopt(fd, IPPROTO_TCP, TCP_CONGESTION, "bbr", 3);   // "on that struct, set this option to this value"
 ```
+
+The second line is the one call that Jerry's config causes.
 
 The object holds four kinds of entries:
 
@@ -1032,10 +1041,177 @@ Every field, by kind:
 |                        | `acceptProxyProtocol`  | The inbound expects a PROXY protocol header from a proxy in front.          |
 |                        | `trustedXForwardedFor` | Which `X-Forwarded-For` senders may override the client's address.          |
 
-**Jerry sets:** `{}`. Nothing in Jerry's design needs a socket option on the inbound, so Xray makes no call and every option keeps the kernel's default.
+**Jerry sets:** `tcpcongestion` to `bbr`, and nothing else.
 
-TODO: `tcpcongestion`. The manual recommends `bbr`. Decide whether Jerry sets it here, sets it system-wide during server setup, or leaves it alone.
+- **Why `bbr`:** the congestion control algorithm decides how fast the server sends. The system default is normally `cubic`, which treats every lost packet as a sign that the line is full and slows down. A VPN server is usually reached over a long international path, where packets are also lost for other reasons. `bbr` paces by the delivery rate it measures, so it holds its speed better on such a path. The manual recommends it.
+- **Why as a socket option:** it changes Xray's own sockets only. Nothing else on the server is touched.
+- **Why on the inbound:** for a download the server is the sender, and it sends to the client over the inbound's connections.
+
+TODO (build day): test on a fresh Debian and a fresh Ubuntu. Xray starts with the option set, a live connection shows `bbr`, and find out what Xray does on a server where `bbr` is not available.
 
 TODO: the keep-alive and timeout fields (`tcpKeepAliveInterval`, `tcpKeepAliveIdle`, `tcpUserTimeout`) belong to the open timeouts question.
 
 *FYI:* `sockopt` exists on outbounds too. For Freedom it is the only part of `streamSettings` that applies, and Jerry uses `domainStrategy` there (see 2).
+
+#### 1.6 `tag`
+
+> `tag`: `"client-to-box"`. A working name. The exact string is fixed at build time.
+
+A name for this inbound. It works like a variable name for the whole inbound block: other parts of the config use it to point at this inbound.
+
+**Jerry sets:** `"client-to-box"`.
+
+- **Why this name:** it says which wire the inbound sits on, the one between the client and the server.
+- **Who points at it:** nothing, in Jerry's config. Jerry's one routing rule matches on the destination IP, not on the inbound. The tag is written so that the inbound has a name if a later rule needs one.
+
+TODO (build time): fix the exact strings for all three tags, the inbound's and the two outbounds', under one naming scheme.
+
+*FYI:*
+
+- **Uniqueness:** a tag that is not empty must be unique among all tags.
+- **How a tag is used:** a routing rule can match on where a connection came in (`inboundTag`), and it names where the connection goes (`outboundTag`). The second one is how Jerry's Iran rule points at Blackhole (see 2 and 4).
+
+#### 1.7 `sniffing`
+
+[Manual: inbound, `SniffingObject`](https://xtls.github.io/config/inbound.html)
+
+The client tells the server where a connection should go, in the VLESS header. That destination can be a name or an IP address. If it is an IP, the client's device has already done the DNS lookup, with a resolver the server did not choose.
+
+Jerry is designed so that the server does the lookup itself. The server's own `dns` module asks a privacy-focused resolver over DNS over HTTPS (see 3), and both routing and the Freedom outbound work from that module's answer.
+
+Given the objective, for a normal destination (outside of IP only and ECH), we need to hand over a name as the destination to `routing` and `freedom`; sniffing is the inbound feature that gets it done. Sniffing looks at the first bytes the client sends through the tunnel, which normally contain the name: the SNI of a TLS client hello, or the `Host` header of an HTTP request. When the destination is an IP and a name can be read, sniffing replaces the IP with the name. It only changes the destination. It does not change the data being carried.
+
+Three outcomes are possible for a connection:
+
+- **A name is read and it is not on the excluded list:** the destination becomes the name. The server looks up the IP itself.
+- **A name is read and it is on the excluded list:** the destination stays as the client sent it. The ECH cover names are on that list.
+- **No name can be read:** the destination stays as the client sent it.
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+1.7       "sniffing": {
+1.7.1       "enabled": true,
+1.7.2       "destOverride": ["http", "tls", "quic"],
+1.7.3       "metadataOnly": false,
+1.7.4       "domainsExcluded": ["<STARTER LIST: TODO>"],
+1.7.5       "ipsExcluded": [],
+1.7.6       "routeOnly": false
+          }
+}
+```
+
+##### 1.7.1 `enabled`
+
+> `enabled`: `true`.
+
+Turns sniffing on or off for this inbound.
+
+**Jerry sets:** `true`. The server needs the name to do the lookup itself. With sniffing off, it only sees the destination the client sent.
+
+*FYI:*
+
+- The other five fields describe how sniffing behaves, so they only matter when it is on.
+- Turning it off is one of the manual's two troubleshooting steps when a connection breaks (see 1.7.6).
+- The manual does not state a default for this field.
+
+##### 1.7.2 `destOverride`
+
+> `destOverride`: `["http", "tls", "quic"]`.
+
+The list of traffic types sniffing looks for. When the first bytes of a connection match one of the listed types, the destination is reset to the name found in them.
+
+**Jerry sets:** `["http", "tls", "quic"]`.
+
+| Value  | Where the name is read from                                       |
+| ------ | ----------------------------------------------------------------- |
+| `http` | The `Host` header of a plain HTTP request                         |
+| `tls`  | The SNI of a TLS client hello                                     |
+| `quic` | The SNI of the TLS client hello at the start of a QUIC connection |
+
+**`quic` and Vision:** this entry is expected to sit idle. With Jerry's link and a client application built on Xray-core, Vision blocks QUIC on the client's device (see 1.4.2), so no QUIC reaches the server and there is nothing for this entry to read.
+
+Jerry lists it anyway, because the block is decided on the client, where Jerry has no control. QUIC reaches the server in two cases:
+
+- **The flow was changed on the client** to `xtls-rprx-vision-udp443`.
+- **The client application is built on a different core.** The core is the proxy engine inside the application. The flow value in the link is the same, but the core that reads it decides what it does. According to the mihomo wiki, mihomo's Vision flow lets UDP traffic to port 443 through unless the user adds a rule to reject it.
+
+With `quic` listed, the server reads the name for these connections too, and they are expected to get the same server-side lookup as the rest.
+
+TODO (build day): test with a client that lets UDP 443 through. Check that the name is read, that the destination is reset to it, and that the connection still works afterwards.
+
+*FYI:*
+
+- **How `quic` reads the name:** QUIC does its handshake with a TLS client hello as well. The hello travels in the connection's first packets, called Initial packets. Their payload is encrypted, with a key derived from a value in the packet's own header and a constant from the QUIC standard. Anyone who holds the packet can compute that key, so the name is as readable as in the `tls` case, with one extra step.
+- **`fakedns`:** works together with the `fakedns` module, which Jerry leaves out (see 11).
+- **Sniffing without changing the destination:** for cases where the reset breaks a connection, the manual's tip is to keep the types listed here and turn on `routeOnly` (see 1.7.6).
+
+##### 1.7.3 `metadataOnly`
+
+> `metadataOnly`: `false`. Sniffing is allowed to read the data.
+
+Restricts sniffing to the connection's metadata. Sniffing has two places to look for a name:
+
+- **The metadata:** the destination the client wrote in the VLESS header. The header carries one destination, an IP address or a name, not both.
+- **The data:** what follows the header, for example a TLS client hello with its SNI.
+
+When this field is on, sniffing looks at the metadata only and does not read the data.
+
+**Jerry sets:** `false`.
+
+- **Why:** when the destination arrives as an IP address, the header holds no name, and the only place the name exists is the data. Jerry's design depends on reading it (see 1.7), so sniffing has to be allowed to read the data. With `true`, no name would be read and the server would not do the lookup for any connection.
+- **The cost:** to read the data, the server waits for the client's first bytes before it opens the connection to the destination. According to the manual, this is incompatible with protocols where the server sends the first message, such as SMTP.
+
+*FYI:*
+
+- **Who `true` is for:** setups that use `fakedns`. There, the IP address in the header is one that Xray handed out itself, so Xray can translate it back into a name without reading the data. According to the manual, sniffers other than `fakedns` cannot be activated when this field is on. Jerry leaves `fakedns` out (see 11).
+- The manual does not state a default for this field.
+
+##### 1.7.4 `domainsExcluded`
+
+> `domainsExcluded`: the entries of Jerry's exclusion list. The list itself is a working draft, see the TODOs.
+
+A list of names for which sniffing leaves the destination alone. The list is optional, and it does not stop sniffing from reading: sniffing tries to read a name for every connection. The name that was read is then compared with this list. On a match, the destination is not reset and stays as the client sent it.
+
+```text
+VLESS header arrives, destination is an IP address
+  |
+  sniffing tries to read a name from the data
+  |
+  +-- no name could be read       -> the destination stays the IP address
+  |
+  +-- a name was read
+        |
+        +-- it matches this list  -> the destination stays the IP address
+        |
+        +-- no match              -> the destination becomes the name, and the server does the lookup
+```
+
+**Jerry sets:** the entries of one list file. The list is a plain text file in Jerry's GitHub repository. Jerry downloads it and writes its entries into the config it builds. The server does not read the file (it technically can read a .dat, but I've already scope creeped the hell out of myself): the config holds the names themselves.
+
+The current draft of the list, as it appears in the config:
+
+```jsonc
+"domainsExcluded": [
+  "domain:cloudflare-ech.com", // Cloudflare's ECH cover name
+  "courier.push.apple.com",    // iOS push notifications
+  "Mijia Cloud",               // Mijia smart home devices
+  "dlg.io.mi.com"
+]
+```
+
+- **Why exclude anything:** the reset is only correct when the name sniffing read is the real destination. The list holds the names for which that is not the case, or for which the reset is known to cause problems.
+- **ECH cover names:** with Encrypted Client Hello (ECH), the real name is encrypted inside the hello, and the readable SNI is a cover name shared by many sites. For sites on Cloudflare it is `cloudflare-ech.com`. A reset would point the connection at the cover name's address, while the IP address in the VLESS header is the only thing that identifies the real site. According to the manual, Xray only sees the name in the outer hello. The match is made on that name alone, so each cover name has to be listed.
+- **The other three entries:** they are the manual's own example. According to the manual, adding such names may fix iOS push notifications, Mijia smart home devices, and voice chat in some games. It does not explain why the reset breaks them.
+- **What happens to an excluded connection:** it is proxied to the IP address the client sent. The server does not do the lookup for it. Routing's Iran rule still checks that IP address (see 4).
+
+TODO: cook a proper starter list. Open: cover names of other ECH providers, and whether the manual's three entries stay.
+
+TODO (build time): fix the list file's name, location, and format, and decide what Jerry does when the download fails.
+
+*FYI:*
+
+- **Format:** the same as the domain rules in routing. A plain string matches any name that contains it. `domain:` matches a domain and its subdomains. `full:` matches one exact name. `regexp:` and `geosite:` are also accepted.
+- **Loading a list on the server:** the `ext:file:tag` form reads names from a file in the same binary format as `geosite.dat`. That suits a long-running server that refreshes its lists on a schedule. Jerry does not use it: a Jerry server is short-lived and is rebuilt with the current list.
+- **Troubleshooting:** when a connection breaks and a missing entry is suspected, the manual's test is to turn sniffing off or to enable `routeOnly` (see 1.7.6).
+- The manual does not state a default for this field.
