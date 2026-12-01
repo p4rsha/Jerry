@@ -1215,3 +1215,56 @@ TODO (build time): fix the list file's name, location, and format, and decide wh
 - **Loading a list on the server:** the `ext:file:tag` form reads names from a file in the same binary format as `geosite.dat`. That suits a long-running server that refreshes its lists on a schedule. Jerry does not use it: a Jerry server is short-lived and is rebuilt with the current list.
 - **Troubleshooting:** when a connection breaks and a missing entry is suspected, the manual's test is to turn sniffing off or to enable `routeOnly` (see 1.7.6).
 - The manual does not state a default for this field.
+
+##### 1.7.5 `ipsExcluded`
+
+> `ipsExcluded`: `[]`, empty. No destination is excluded by IP address.
+
+A list of IP addresses for which sniffing leaves the destination alone. It is the counterpart of `domainsExcluded` (1.7.4): that list is compared with the name sniffing read, this one with the destination IP address from the VLESS header. On a match, the destination is not reset.
+
+```text
+sniffing tries to read a name from the data
+  |
+  then one decision: reset the destination, or not?
+     the destination IP address is on ipsExcluded   -> no reset
+     the name that was read is on domainsExcluded   -> no reset
+     neither                                        -> the destination becomes the name
+```
+
+The list does not stop sniffing from reading. According to a test report on Xray-core's GitHub ([discussion 6654](https://github.com/XTLS/Xray-core/discussions/6654), Xray v26.7.28), both lists are checked after sniffing has run. An excluded IP address is therefore expected to skip only the reset, not the reading or the wait for the client's first bytes (see 1.7.3).
+
+**Jerry sets:** `[]`.
+
+- **Why empty:** Jerry has no destination that needs to be excluded by address. The cases it knows of are names, and they are on the list in 1.7.4.
+- **Same as leaving it out:** an empty list excludes nothing. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+- **Format:** the same as the IP rules in routing: a single address, a range such as `10.0.0.0/8`, or a list from the geodata file such as `geoip:ir`.
+- The manual gives no example and does not state a default for this field.
+
+##### 1.7.6 `routeOnly`
+
+> `routeOnly`: `false`. The name sniffing reads replaces the destination.
+
+Decides what the name read by sniffing is used for. You basically have 2 options:
+
+1. Sniff for routing purposes only -> `routeOnly`: `true` => Sniffs the name, does not overwrite the destination from the VLESS header.
+2. Sniff for routing and passing to outbound with destination via name -> `routeOnly`: `false` => Sniffs the name, overwrites the destination with the name in case it's IP, then Freedom resolves the name for itself using the secure DoH.
+
+When this field is on, the name is given to routing only, and the destination stays the IP address the client sent. When it is off, the name also replaces the destination, as described in 1.7.
+
+**Jerry sets:** `false`, the default.
+
+- **Why:** Jerry's design has the server do the DNS lookup itself (see 1.7). That requires the destination to become the name, so that the Freedom outbound resolves it through the `dns` module. With `true`, Freedom would connect to the IP address the client sent, and the lookup done on the client's device would stand.
+
+**WARNING: the DNS overwrite can break some connections:**
+> because the destination is replaced by the name, the server connects to the address its own lookup returns. That address can differ from the one the client's device had. The manual names Tor Browser as a case where resetting the destination makes connections fail, and lists iOS push notifications, Mijia smart home devices, and voice chat in some games as problems that excluding names may fix. Jerry keeps the overwrite: for a VPN config under Big Brother's watchful eye, the server-side lookup is judged worth these cases.
+>
+> If a service fails only when it goes through a Jerry started config server, test it. Set `routeOnly` to `true` in the server's config and restart Xray. If the problem disappears, the overwrite was the cause: add the name to `domainsExcluded` (1.7.4) and set `routeOnly` back to `false`. The manual's other test is to turn sniffing off (`enabled`, 1.7.1). See [SniffingObject](https://xtls.github.io/en/config/inbound.html#sniffingobject) in the manual.
+
+*FYI:*
+
+- **Needs `destOverride`:** according to the manual, this field has to be used together with `destOverride` (1.7.2). The types listed there are still what sniffing reads.
+- **What `true` is for:** routing rules that match on names, without changing where the connection goes. The manual's tip: when the client's DNS answers can be trusted, `routeOnly` together with `destOverride` and routing's `domainStrategy` set to `AsIs` gives routing by name and by IP address with no DNS lookup on the node. Rules that match on an IP address then use the one the client sent.
+
