@@ -76,9 +76,9 @@ Jerry's starter config uses five of the 15 modules. They are numbered below in t
 2.  "outbounds": [],
 3.  "dns": {},
 4.  "routing": {},
-5.  "geodata": {},
 
 // Left out to default
+5.  "geodata": {},
 6.  "log": {},
 7.  "env": {},
 8.  "api": {},
@@ -124,7 +124,7 @@ Array of [OutboundObject](https://xtls.github.io/en/config/outbound.html)
 
 An outbound is the server's end of the link with the open internet. It defines how the server sends the client's traffic on to its destination.
 
-`outbounds` is an array, and its order matters: the first outbound is the default, used whenever no routing rule selects another. Jerry's starter config has two:
+`outbounds` is an array, where **the order matters**: the first outbound is the default, used whenever no routing rule selects another. Jerry's starter config has two:
 
 - [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html), first in the list. It connects directly to the destination and relays data in both directions.
 - [Blackhole](https://xtls.github.io/en/config/outbounds/blackhole.html). It drops whatever is sent to it. The routing module uses it to refuse traffic. You can think of it as sending select connections to Sagittarius A\*: it's gone and done (the connection closes right away).
@@ -223,6 +223,11 @@ Jerry's one rule decides on the IP, so routing needs an IP for every connection.
 >
 > TODO: decide whether a second rule should send private and local addresses (`geoip:private`) to the Blackhole.
 
+#### Modules left out
+
+*Disclaimer:*
+> I did not read the manuals on these keys myself, it's a synthesis by AI. It's basically my 受け売り of what an LLM told me, so refer to it at your own risk.
+
 ##### 5. `geodata`
 
 > TODO: check. This entry is a stub. The `geodata` manual page has not been read in full, and its values are not decided.
@@ -245,10 +250,6 @@ Fields Jerry does not set: `outbound` (the outbound used for the downloads; when
 > TODO: the manual warns against using this module on low-memory devices. Check it on the smallest server Jerry targets.
 > TODO: `assets` can only replace files that already exist. Confirm the installer has placed `geoip.dat` before the first scheduled run.
 
-#### Modules left out
-
-*Disclaimer:*
-> I did not read the manuals on these keys myself, it's a synthesis by AI. It's basically my 受け売り of what an LLM told me, so refer to it at your own risk.
 
 ##### 6. `log`
 
@@ -1268,3 +1269,726 @@ When this field is on, the name is given to routing only, and the destination st
 - **Needs `destOverride`:** according to the manual, this field has to be used together with `destOverride` (1.7.2). The types listed there are still what sniffing reads.
 - **What `true` is for:** routing rules that match on names, without changing where the connection goes. The manual's tip: when the client's DNS answers can be trusted, `routeOnly` together with `destOverride` and routing's `domainStrategy` set to `AsIs` gives routing by name and by IP address with no DNS lookup on the node. Rules that match on an IP address then use the one the client sent.
 
+### `outbounds`
+
+Manual: [Outbound](https://xtls.github.io/en/config/outbound.html)
+
+An outbound is the end of a link where a node opens connections. As with inbounds, the same word means a different link on each side:
+
+| Node   | This outbound opens connections to | Protocol               | Who writes it                             |
+| ------ | ---------------------------------- | ---------------------- | ----------------------------------------- |
+| Client | the server                         | `vless`                | the client application, from Jerry's link |
+| Server | the open internet                  | `freedom`, `blackhole` | Jerry, in the server's config             |
+
+This section covers the server's outbounds. The client's outbound is the other end of the server's inbound (see 1), and its settings travel in the link.
+
+`outbounds` is an array, where the order matters: the first outbound is the default, used whenever no applicable routing rule is found. Jerry's starter config has two:
+
+- **Freedom (2.1):** first in the list, so it is the default. It connects directly to the destination.
+- **Blackhole (2.2):** it drops what is sent to it. A connection only gets there when a routing rule names it.
+
+Each item in the `outbounds` array is one OutboundObject with six fields. The two outbounds do not write the same ones:
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+2.    "outbounds": [
+2.1     {          // Freedom. First in the list, so it is the default outbound.
+2.1.1     "sendThrough": "0.0.0.0",
+2.1.2     "protocol": "freedom",
+2.1.3     "settings": {},
+2.1.4     "tag": "box-to-internet",
+2.1.5     "streamSettings": {}
+// 2.1.6  targetStrategy: not written, it does not apply to Freedom
+        },
+2.2     {          // Blackhole. Reached only through a routing rule.
+2.2.1     "protocol": "blackhole",
+2.2.2     "settings": {},
+2.2.3     "tag": "box-to-nowhere"
+// sendThrough, streamSettings, targetStrategy: not written
+        }
+      ]
+}
+```
+
+#### 2.1 Freedom
+
+Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
+
+The outbound that connects directly to the destination. It opens a TCP or UDP connection to the address it is given and relays data in both directions. On Jerry's server it is the way out to the open internet. It is first in the list, so every connection that no routing rule sends elsewhere leaves through it.
+
+Frames 2.1.1 to 2.1.6 follow the six fields of the OutboundObject, in the order of the skeleton above.
+
+##### 2.1.1 `sendThrough`
+
+> `sendThrough`: `"0.0.0.0"`, the default. Big daddy kernel chooses the address.
+
+The IP address the outbound sends from: the source address of the connections it opens. It is the counterpart of `listen` (1.1). `listen` is the address the server accepts connections on, and `sendThrough` is the address it opens connections from. According to the manual, it only has an effect on a server that holds more than one IP address.
+
+**Jerry sets:** `"0.0.0.0"`.
+
+- **Why:** with `0.0.0.0`, the kernel picks the source address for each connection. A fresh server normally holds one public address, so there is nothing to choose.
+- **Same as leaving it out:** `0.0.0.0` is the default. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+| Value                           | What it means                                                          |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `0.0.0.0`                       | The default. The kernel chooses the source address.                    |
+| an IP address                   | Every connection of this outbound leaves from that address.            |
+| an IPv6 block, such as a `/120` | Each outgoing connection uses a random address from the block.         |
+| `origin`                        | The connection leaves from the server address the client connected to. |
+| `srcip`                         | The connection uses the source address of the incoming connection.     |
+
+- **`origin`:** on a server with several addresses, it makes a client leave from the same address it came in on. According to the manual, **it does not work for UDP.**
+- **IPv6 block:** the network, the routing table, and the kernel have to be set up so that Xray can bind to any address in the block. The manual also warns about large blocks on networks that use NDP: the router's neighbor table can fill up.
+- **An address, not an interface:** one network interface can hold several IP addresses, and this field picks an address. Binding to a named interface is a separate setting, `interface` in `sockopt` (see the table in 1.5.6).
+- **Reading CIDR (Class Inter-Domain Routing) notation:** a block is written as its first address, a slash, and the number of leading bits that are fixed. `11.4.5.0/24` fixes the first 24 bits (`11.4.5`) and leaves the last 8 free, which gives 256 addresses. A smaller number after the slash means a larger block.
+
+##### 2.1.2 `protocol`
+
+> `protocol`: `freedom`.
+
+How this outbound sends traffic out. Generally , can be organized into 3 buckets:
+
+1. **Pass**: pass traffic to another proxy node, in a proxy protocol such as `vless`.
+2. **SHOOT / SNED**: Connect traffic to the destination directly (`freedom`).
+3. **DROP**: Banish the traffic to the shadow realm for good(`blackhole`).
+
+An outbound has exactly one protocol, and it decides the shape of `settings` (2.1.3) that follows.
+
+**Jerry sets:** `freedom`. Freedom connects directly to the destination. On the server that is the last link: the traffic has already come through the tunnel; server just needs to proxy it to the open internet.
+
+The client's outbound uses `vless` instead, since it is the other end of the server's inbound (see 1.3).
+
+*FYI:*
+
+The manual lists thirteen outbound protocols. They fall into groups by what the outbound does:
+
+| What the outbound does with a connection         | Protocols                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Hands it to another proxy node                   | `vless`, `vmess`, `trojan`, `shadowsocks`, `socks`, `http`, `wireguard`, `hysteria`, `masque` |
+| Connects directly to the destination             | `freedom`                                                                                     |
+| Drops it                                         | `blackhole`                                                                                   |
+| Handles DNS queries that routing sends to it     | `dns`                                                                                         |
+| Sends it back into routing, without leaving Xray | `loopback`                                                                                    |
+
+- **Note:** the `dns` outbound is not the `dns` module (see 3). The module resolves names for Xray itself. The outbound is a place routing can send a client's DNS traffic to. Jerry does not use it.
+
+##### 2.1.3 `settings`
+
+Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
+
+`settings` holds the options of the protocol chosen in 2.1.2. This section covers the `freedom` shape. Blackhole's settings can be found in 2.2.2.
+
+With `freedom` as the protocol, `settings` has four fields:
+
+| Field           | What it configures                                                                                 | Jerry sets       |
+| --------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
+| `redirect`      | Sends every connection of this outbound to one fixed address, in place of its own destination.     | not written      |
+| `userLevel`     | Which `policy` level the connections of this outbound fall under.                                  | `0`, the default |
+| `proxyProtocol` | Whether Freedom writes a PROXY protocol line to the destination.                                   | `0`, off         |
+| `finalRules`    | A last list of allow and block rules, checked on the destination IP address when Freedom connects. | see 2.1.3.4      |
+
+How Freedom turns a name into an IP address is not set here. That is set in `streamSettings` (2.1.5).
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+2.1.3       "settings": {
+// 2.1.3.1  redirect: not written, there is no neutral value to write
+2.1.3.2       "userLevel": 0,
+2.1.3.3       "proxyProtocol": 0,
+2.1.3.4       "finalRules": [ "<THE IRAN GUARD: see 2.1.3.4>" ]
+            }
+}
+```
+
+###### 2.1.3.1 `redirect`
+
+> `redirect`: not written.
+
+A fixed address that replaces the destination of every connection through this outbound. Without it, Freedom connects to the destination each connection carries. With it, Freedom connects to the address given here instead.
+
+```text
+without redirect
+  connection wants youtube.com:443   ->  Freedom connects to youtube.com:443
+  connection wants github.com:443    ->  Freedom connects to github.com:443
+
+with "redirect": "127.0.0.1:80"
+  connection wants youtube.com:443   ->  Freedom connects to 127.0.0.1:80
+  connection wants github.com:443    ->  Freedom connects to 127.0.0.1:80
+```
+
+**Jerry sets:** nothing. The field is left out.
+
+- **Why:** Jerry's Freedom is the way out to the open internet, so each connection has to reach its own destination. With `redirect`, every connection would end up at the same address.
+
+*FYI:*
+
+- **What it is for:** forwarding a stream of connections to a service of your own, such as a web server on the same machine. The manual mentions it together with `proxyProtocol` (2.1.3.3), for forwarding to Nginx or another backend.
+- **Format:** an address and a port, such as `"127.0.0.1:80"`. `":1234"` keeps the original address and changes only the port. `"xray.com:0"` keeps the original port and changes only the address.
+- **Not the sniffing swap:** sniffing (1.7) replaces the destination per connection, with the name that connection itself carried. `redirect` replaces it for all connections, with one value from the config.
+
+###### 2.1.3.2 `userLevel`
+
+> `userLevel`: `0`, the default.
+
+The policy level for the connections this outbound opens. Xray's `policy` module (see 9) holds sets of rules per level, such as timeouts, and this number selects which set applies here. It is the outbound's counterpart of a user's `level` (1.4.1).
+
+**Jerry sets:** `0`.
+
+- **Why:** Jerry leaves the `policy` module out, so no level has rules of its own and every connection gets Xray's defaults. The number has no effect as long as that holds. `0` also matches the level of Jerry's one user.
+- **Same as leaving it out:** `0` is the default. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+- **It does not sort traffic:** two outbounds can share a level. Which outbound a connection takes is decided by routing, not by this number.
+- **When it would matter:** if a `policy` module is present, this number decides which of its levels applies to Freedom's connections.
+
+###### 2.1.3.3 `proxyProtocol`
+
+> `proxyProtocol`: `0`, the default. The line is not sent.
+
+Whether Freedom writes a PROXY protocol line at the start of every connection it opens. The line tells the receiving service the visitor's real address. Without it, the service only sees the server's address, because the server is the one opening the connection.
+
+**Jerry sets:** `0`.
+
+- **Why:** This is only useful if you are forwarding to a backend of your own. Freedom's destinations are websites on the open internet, and they do not expect this line. According to the manual, a destination that does not support the PROXY protocol drops the connection. With the line on, the connections through Freedom would break.
+- **Same as leaving it out:** `0` is the default. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+| Value      | What it means                                                   |
+| ---------- | --------------------------------------------------------------- |
+| `0`        | No line is sent.                                                |
+| `1` or `2` | The line is sent, in that version of the PROXY protocol format. |
+
+- **What it is for:** it is used together with `redirect` (2.1.3.1), to forward connections to a backend of your own that is set up to read the line, such as Nginx.
+- **The same line, a third time:** `acceptProxyProtocol` (1.5.2) tells an inbound to expect it. `xver` (1.5.4.3) makes REALITY write it to the decoy. This field makes Freedom write it to the destination.
+
+###### 2.1.3.4 `finalRules`
+
+> `finalRules`: only 1 rule configured. It blocks every destination on the Iran list (`geoip:ir`).
+
+A list of allow and block rules that Freedom checks itself, on the destination IP address, at the moment it connects. It is the last checkpoint before traffic leaves the server. It looks like routing, but it answers a different question:
+
+```text
+routing      "Which outbound takes this connection?"              ->  a tag
+finalRules   "I am about to connect to this IP address. May I?"   ->  allow, or block
+```
+
+The list is read from the top, and the first rule that fits gives the verdict:
+
+```text
+a rule fits     ->  that rule's action           (allow / block)
+no rule fits    ->  Freedom's built-in default   (see FYI)
+```
+
+**Jerry sets:** one rule.
+
+```jsonc
+"finalRules": [
+  {
+    "action": "block",
+    "network": "tcp,udp",
+    "ip": ["geoip:ir"],
+    "blockDelay": "30-90"
+  }
+]
+```
+
+| Field        | Jerry sets     | What it is                                                                        |
+| ------------ | -------------- | --------------------------------------------------------------------------------- |
+| `action`     | `"block"`      | What happens when the rule fits: `allow` or `block`.                              |
+| `network`    | `"tcp,udp"`    | Which network the rule covers. Left out, it covers both.                          |
+| `port`       | not written    | Which destination ports the rule covers. Left out, it covers all of them.         |
+| `ip`         | `["geoip:ir"]` | Which destination IP addresses the rule covers, in the same format as in routing. |
+| `blockDelay` | `"30-90"`      | How many seconds a blocked connection is held before it is closed. The default.   |
+
+All conditions of a rule have to fit. A condition that is left out places no restriction.
+
+- **Why a second guard, when routing already has one:** routing sends Iranian destinations to Blackhole (see 4). For TCP that is enough: one connection has one destination, and routing checks it. UDP is different. One UDP flow can send packets to many destinations, and routing is expected to judge the flow **once**, when it starts, on its first destination. A later packet to another address is not looked at again. According to the manual, `finalRules` is matched for every UDP packet, on sending and on receiving. Example: a call that starts at a server abroad and then sends packets straight to a peer inside Iran.
+- **It is not an idle entry:** Vision only blocks UDP to port 443 on the client (see 1.4.2). Every other kind of UDP reaches Freedom.
+- **It also closes a smaller gap:** routing checks the IP address from its own lookup, and Freedom connects with the answer to a second lookup (see 3). Here the check is made on the addresses Freedom is about to connect to, and again on the one it has connected to. The two lookups normally agree, because the answer is cached.
+
+TODO (build day): test the UDP case. Send a UDP flow whose later packet goes to an Iranian address, and confirm it is blocked.
+TODO (build time): check the field names against the installed Xray version. Upstream is renaming them: `blockDelay` is moving to a `delay` setting under `blockSettings`, and `finalRules` may become `firewall`.
+
+*FYI:*
+
+- **How the check runs:** when the destination is a name, Freedom resolves it first (see 2.1.5) and checks every address it got back. One blocked address blocks the whole request. After connecting, it checks the actual remote address again.
+- **What a block looks like:** the connection is not closed at once. It is held in a dead state for the `blockDelay` time and then closed. The Blackhole outbound (2.2) closes right away instead.
+- **The built-in default:** when no rule fits, Freedom applies a rule of its own. For connections that came in through a proxy inbound such as VLESS, private and reserved IP addresses are blocked and the rest is allowed. It is not a setting: it applies with or without `finalRules`. An `allow` rule is how to open an exception.
+- **Blacklist or whitelist:** only block rules make a blacklist, which is Jerry's shape. Allow rules followed by one block rule with no conditions make a whitelist.
+- **When it does not run:** if this outbound has `sockopt.dialerProxy` set, Freedom is no longer the last step, and according to the manual neither `finalRules` nor the built-in default is applied. Jerry does not set it.
+
+##### 2.1.4 `tag`
+
+> `tag`: `"box-to-internet"`. A working name. The exact string is fixed at build time.
+
+A name for this outbound. As with the inbound's tag (1.6), it works like a variable name for the whole outbound block: other parts of the config use it to point at this outbound.
+
+**Jerry sets:** `"box-to-internet"`.
+
+- **Why this name:** it says which wire the outbound sits on, the one between the server and the open internet.
+- **Who points at it:** nothing, in Jerry's config. Freedom is not reached by name. It is first in the list, so it gets every connection that no routing rule sends elsewhere. The tag is written so that the outbound has a name if a later rule needs one.
+
+TODO (build time): the exact string is fixed together with the other two tags, under one naming scheme (see the TODO in 1.6).
+
+*FYI:*
+
+- **Uniqueness:** a tag that is not empty must be unique among all tags, inbound and outbound.
+- **The outbound that does get pointed at:** Blackhole. Jerry's routing rule names it with `outboundTag` (see 2.2.3 and 4).
+
+##### 2.1.5 `streamSettings`
+
+Manual: [Transport](https://xtls.github.io/en/config/transport.html)
+
+The transport configuration of this outbound. It is the same object as on the inbound (1.5), but on Freedom most of it has no use. On the inbound, the other end is Jerry's client, and the two ends have to agree on a method and a security layer. On Freedom, the other end is an ordinary destination on the open internet, and nothing is agreed with it. According to the manual, only `sockopt` is available for a direct outbound such as Freedom.
+
+| Part of `streamSettings`    | On the inbound (1.5)   | On Freedom                      |
+| --------------------------- | ---------------------- | ------------------------------- |
+| `method` and its settings   | `raw`                  | not available                   |
+| `security` and its settings | `reality`              | not available                   |
+| `finalmask`                 | `{}`                   | not available                   |
+| `sockopt`                   | `tcpcongestion`: `bbr` | `domainStrategy`: `ForceIPv4v6` |
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+2.1.5       "streamSettings": {
+2.1.5.1       "sockopt": {
+                "domainStrategy": "ForceIPv4v6"
+              }
+            }
+}
+```
+
+###### 2.1.5.1 `sockopt`
+
+> `sockopt`: `{ "domainStrategy": "ForceIPv4v6" }`. Names are resolved by Xray's `dns` module, IPv4 first. If the lookup fails, the connection is not made.
+
+Xray's interface to socket options, plus a few connection settings of its own (see 1.5.6 for the full picture). On Freedom, one of those settings carries part of Jerry's design: `domainStrategy`.
+
+Sniffing has turned the destination into a name (see 1.7). Freedom holds that name and needs an IP address to connect to. `domainStrategy` decides who does the lookup, which kind of address is asked for, and what happens when the lookup fails. The value has two parts, a first word and an ending.
+
+**Jerry sets:** `"ForceIPv4v6"`, and no other `sockopt` field.
+
+- **Why `Force`:** Jerry's design is that the server resolves names itself, through the resolver the user chose (see 3). With `Force`, a name is resolved by the `dns` module or the connection is not made. With `Use`, a failed lookup would fall back to the operating system's resolver, which is whatever the hosting provider set up, and nothing would show that it happened.
+
+- **The price:** while the `dns` module cannot get an answer, every connection whose destination is a name fails. Jerry accepts that. It lists two entries for one NextDNS profile and no other service (see 3.3), so that as long as the VPN is connected, every lookup goes through the resolver the user chose.
+
+- **Why `IPv4v6`:** IPv4 first, and IPv6 only for a name that has no IPv4 address. A server may have no working IPv6, and with `IP` the randomly picked answer could be an address the server cannot reach. Refusing IPv6 altogether would break names that only have IPv6 addresses, for almost no gain.
+
+- **Why not `AsIs`:** it is the default, and it hands the name to the operating system's resolver. That resolver is not the one the user chose.
+
+> TODO: when the `dns` section (3) is written, check the manual's loop warning. Reaching the resolver must not require resolving the resolver's own name through itself.
+
+*FYI:*
+
+| First word | Who does the lookup            | If the lookup fails                                                   |
+| ---------- | ------------------------------ | --------------------------------------------------------------------- |
+| `AsIs`     | The server's operating system. | Nothing further is tried.                                             |
+| `Use...`   | Xray's `dns` module.           | It falls back to `AsIs`, so the operating system's resolver is asked. |
+| `Force...` | Xray's `dns` module.           | The connection is not made.                                           |
+
+| Ending   | Which addresses are asked for                                           |
+| -------- | ----------------------------------------------------------------------- |
+| `IP`     | Both kinds. One of the answers is picked at random.                     |
+| `IPv4`   | IPv4 only.                                                              |
+| `IPv6`   | IPv6 only.                                                              |
+| `IPv4v6` | IPv4 first. IPv6 only when the IPv4 lookup returns an error or nothing. |
+| `IPv6v4` | IPv6 first. IPv4 only when the IPv6 lookup returns an error or nothing. |
+
+- **Not routing's `domainStrategy`:** the two fields share a name and do different jobs. Routing's decides whether routing looks a name up for its own rules (see 4). This one decides how Freedom gets the address it connects to.
+- **`dns.queryStrategy` can narrow it further:** the `dns` module has a setting of its own for which kinds of address it looks up. A kind is only looked up when both settings allow it. The manual's example: with `queryStrategy` set to `UseIPv4` in the `dns` module, `UseIP` here behaves like `UseIPv4`. Jerry leaves `queryStrategy` at its default (see 3), so nothing is narrowed.- **The other `sockopt` fields:** they are listed in the table in 1.5.6. Jerry sets none of them on Freedom.
+
+##### 2.1.6 `targetStrategy`
+
+> `targetStrategy`: not written. It does not apply to Freedom.
+
+A setting for outbounds that pass traffic on to another proxy node. Such an outbound deals with two names: the address of the next node, which it connects to, and the destination inside the request, which it hands on. `targetStrategy` decides whether that second name is resolved to an IP address on this node first, or handed on as a name.
+
+**Jerry sets:** nothing. The field is left out. According to the manual, it applies to outbounds other than Freedom. Freedom has one name only, the destination it connects to, and that one is handled by `sockopt.domainStrategy` (2.1.5.1).
+
+*FYI:*
+
+- **Default:** `AsIs`, which hands the name on unchanged.
+- **Values:** the same set as `sockopt.domainStrategy`: `AsIs`, the `Use...` family, and the `Force...` family.
+- **Three settings that deal with a name:**
+
+| Setting                  | Where it lives                 | Which name it is about                                                            |
+| ------------------------ | ------------------------------ | --------------------------------------------------------------------------------- |
+| `domainStrategy`         | `routing` (see 4)              | The destination, looked up only so that routing's rules can be matched.           |
+| `sockopt.domainStrategy` | an outbound's `streamSettings` | The address the outbound connects to. On Freedom, that is the destination itself. |
+| `targetStrategy`         | a proxy outbound               | The destination inside the request, before it is handed on to the next node.      |
+
+#### 2.2 Blackhole
+
+Manual: [Blackhole](https://xtls.github.io/en/config/outbounds/blackhole.html)
+
+The outbound that drops what is sent to it. It opens no connection. A connection that reaches it is closed, and its data is discarded. On Jerry's server it is where routing sends the connections the server refuses: the ones to Iranian IP addresses (see 4).
+
+It is second in the list, and it has to stay out of the first place. The first outbound is the default, so with Blackhole there, every connection that no rule matched would be dropped.
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+2.2     {
+2.2.1     "protocol": "blackhole",
+2.2.2     "settings": {
+            "response": { "type": "none" }
+          },
+2.2.3     "tag": "box-to-nowhere"
+        }
+}
+```
+
+Fields Jerry does not write on this outbound: `sendThrough`, `streamSettings`, `targetStrategy`. Blackhole opens no connection, so they have nothing to act on.
+
+##### 2.2.1 `protocol`
+
+> `protocol`: `blackhole`.
+
+The protocol of outbound (see 2.1.2). `blackhole` drops the traffic.
+
+**Jerry sets:** `blackhole`. A routing rule cannot refuse a connection. It can only choose an outbound. Refusing therefore means sending the connection to an outbound that drops it.
+
+##### 2.2.2 `settings`
+
+> `settings`: `{ "response": { "type": "none" } }`, the default. The connection is closed without an answer.
+
+Blackhole's `settings` has one field, `response`: what Blackhole sends back before it closes the connection.
+
+| `type` | What Blackhole does                                                |
+| ------ | ------------------------------------------------------------------ |
+| `none` | Closes the connection directly. The default.                       |
+| `http` | Sends back a simple HTTP 403 response, then closes the connection. |
+
+**Jerry sets:** `none`.
+
+- **Why:** most of the refused traffic is TLS, not plain HTTP, and a client in the middle of a TLS handshake cannot read an HTTP answer. Closing the connection is the answer every client understands.
+- **Same as leaving it out:** `none` is the default. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+- **Compared with `finalRules`:** Blackhole closes at once. A block in `finalRules` holds the connection for a while first (see 2.1.3.4).
+
+##### 2.2.3 `tag`
+
+> `tag`: `"box-to-nowhere"`. A working name. The exact string is fixed at build time.
+
+A name for this outbound (see 1.6 and 2.1.4).
+
+**Jerry sets:** `"box-to-nowhere"`.
+
+- **Who points at it:** Jerry's routing rule. Its `outboundTag` names this tag, and that is how connections to Iranian IP addresses end up here (see 4).
+- **This is the one tag that carries weight:** the inbound's tag and Freedom's tag are not referenced by anything. This one is. The string here and the string in the rule have to be identical.
+
+TODO (build time): write this tag and the rule's `outboundTag` from one value in Jerry's code, so that the two cannot drift apart.
+
+### `dns`
+
+Manual: [DNS](https://xtls.github.io/en/config/dns.html)
+
+The `dns` module is Xray's own resolver: it turns a name into IP addresses for the parts of Xray that ask it. It does nothing by itself. Another part of the config has to call it, and in Jerry's starter config two parts do:
+
+| Who asks  | When                                                      | What for                                    | Where that is set                      |
+| --------- | --------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
+| `routing` | A rule needs an IP address and the destination is a name. | To check the address against the Iran list. | `routing.domainStrategy` (see 4)       |
+| Freedom   | Before it connects to a destination that is a name.       | To get the address it connects to.          | `sockopt.domainStrategy` (see 2.1.5.1) |
+
+The manual names a third use: answering DNS traffic that was captured from clients, in TUN or transparent proxy setups. Jerry does not use it. In Jerry's config the module only answers Xray's own questions.
+
+How one lookup runs:
+
+```text
+a name arrives, from routing or from Freedom
+  |
+  hosts     is there a fixed answer for this name?   yes -> that answer is returned
+  |
+  servers   the first server in the list is asked
+            no usable answer -> the next server is asked, and so on (on Jerry's starter config, it faceplants if neither entry responds)
+```
+
+Answers are cached by default, so a name that was just looked up is not asked again. Jerry lists two entries for one NextDNS profile, so the fallback stays inside that profile (see 3.3).
+
+The DnsObject has thirteen fields:
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+3.      "dns": {
+// 3.1    hosts: not written
+3.2       "script": "",
+3.3       "servers": [ "<TWO ENTRIES, ONE PROFILE: see 3.3>" ]
+// 3.4 to 3.13: not written, the defaults apply
+        }
+}
+```
+
+#### 3.1 `hosts`
+
+> `hosts`: not written.
+
+A table of fixed answers, written in the config: a name on the left, one or more addresses on the right. The module checks it before it asks any server. A name that is in the table is answered from it, and no query is sent.
+
+```jsonc
+"hosts": {
+  "example.com": "203.0.113.5"
+}
+```
+
+**Jerry sets:** nothing. The field is left out. Jerry has no name that needs a fixed answer, so every lookup goes to the resolver (see 3.3).
+
+*FYI:*
+
+- **What it is for:** pinning a name to an address, the way the hosts file of an operating system does.
+- **Format:** the name can use the same forms as the domain rules in routing (`domain:`, `full:`, and so on). One difference: a name with no prefix is matched exactly here, as if it had `full:` in front.
+- **The right side can be a name too:** the module then looks that name up in turn.
+- **The resolver's own name:** for DNS servers that are given by name, the manual recommends a `hosts` entry, to avoid a lookup loop. Jerry's resolver entry does not need one (see 3.3).
+
+#### 3.2 `script`
+
+> `script`: `""`, the default. No script is used.
+
+The path to a script file written in the Lua. When it is set, the script takes over the server stage of a lookup: which server is asked, in what order, and what is done with the answers. The built-in flow described in the intro then does not run.
+
+**Jerry sets:** `""`. Jerry uses the built-in flow. With one resolver and no special cases, there is nothing for a script to decide.
+
+- **Same as leaving it out:** an empty string is the default. Jerry writes it out so that the field is visible in the config.
+
+*FYI:*
+
+- **Not routing's `script`:** `routing` has a field of the same name for its own logic (see 4). The two are separate.
+
+#### 3.3 `servers`
+
+> `servers`: two entries, both for the user's NextDNS profile. Read off the user input. DNS over HTTPS first, DNS over QUIC second.
+
+The list of resolvers the module may ask. They are asked in order: the first one gets the question, and the next one is asked only when the one before gave no usable answer.
+
+**Jerry sets:**
+
+```jsonc
+"servers": [
+  "https+local://dns.nextdns.io/<ID>",
+  "quic+local://<ID>.dns.nextdns.io"
+]
+```
+
+`<ID>` is the user's NextDNS profile ID. It's mandator (I'm already scope creeped out the wazoo, just put the `ID` in the bag little bro)
+
+**DNS quick guide!** (Most useful with NextDNS.)
+
+The DNS message, a question and its answer, is the same in every row. What changes is what it is wrapped in.
+
+| Type           | Short name | Layers on the wire             | Transport and port | Encrypted |
+| -------------- | ---------- | ------------------------------ | ------------------ | --------- |
+| Plain DNS      | Do53       | UDP + DNS message              | UDP 53             | no        |
+| DNS over TLS   | DoT        | TCP + TLS + DNS message        | TCP 853            | yes       |
+| DNS over HTTPS | DoH        | TCP + TLS + HTTP + DNS message | TCP 443            | yes       |
+| DNS over QUIC  | DoQ        | UDP + QUIC + DNS message       | UDP 853            | yes       |
+
+With NextDNS, every kind can use a profile. What differs is how NextDNS learns which profile a question belongs to.
+
+| Type            | Line in the NextDNS dashboard | How NextDNS knows the profile                                                  | Entry in Xray's `servers`             | Jerry        |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------ | ------------------------------------- | ------------ |
+| Plain DNS, IPv4 | DNS Servers, under Linked IP  | By the address the question comes from, which has to be linked to the profile. | `"<server address>"`                  | not used     |
+| Plain DNS, IPv6 | IPv6                          | The profile ID is part of the server's address.                                | `"<server address>"`                  | not used     |
+| DoT             | DNS-over-TLS/QUIC             | The profile ID is in the name.                                                 | no form listed in the manual          | -            |
+| DoH             | DNS-over-HTTPS                | The profile ID is in the URL.                                                  | `"https+local://dns.nextdns.io/<ID>"` | first entry  |
+| DoQ             | DNS-over-TLS/QUIC             | The profile ID is in the name.                                                 | `"quic+local://<ID>.dns.nextdns.io"`  | second entry |
+
+- **Why two entries for one profile:** the second is a cushion for when the first cannot be reached. Both lead to the same profile, so the same block lists apply whichever one answers.
+
+- **Why not a second service as the cushion:** Good point. You probably should. If you know the DNS sends back an IP for sure (not blocking via answering "no such name" or leaving the query hanging, which would prompt Xray to use the fallback and render privacy focus feature of DNS useless), it'd be better to have a fallback of `https+local://1.1.1.1/dns-query` or `https+local://8.8.8.8/dns-query` so your server does not shit the bed if NextDNS happens to be down. I just CBA to check, this is good enough for me.
+
+- **Why `+local`:** so the query does not go through routing. with this in, the query is sent straight out, which the manual calls generally suitable for a server. In this mode, according to the manual, the resolver's own name is looked up by the operating system, so reaching the resolver does not need the module itself, and no loop can form (see 2.1.5.1).
+
+- **When neither entry answers:** The VPN explodes for anything that has a name. Freedom is set to `Force`, so the connection is not made (see 2.1.5.1).
+
+> TODO (build day): on a fresh server, confirm that the first lookup succeeds, and that a name blocked in the profile stays blocked.
+
+*FYI:*
+
+| Entry starts with                   | How the question travels                | Which way out   |
+| ----------------------------------- | --------------------------------------- | --------------- |
+| a bare address, such as `"8.8.8.8"` | plain DNS over UDP                      | through routing |
+| `tcp://`                            | plain DNS over TCP                      | through routing |
+| `tcp+local://`                      | plain DNS over TCP                      | straight out    |
+| `https://`                          | DNS over HTTPS (DoH)                    | through routing |
+| `https+local://`                    | DNS over HTTPS (DoH)                    | straight out    |
+| `quic+local://`                     | DNS over QUIC (DoQ)                     | straight out    |
+| `"localhost"`                       | the machine's own DNS settings are used | -               |
+| `"fakedns"`                         | the FakeDNS feature is used             | -               |
+
+- **How long before the next entry is asked:** according to the manual, a server gets 4 seconds by default before it counts as failed.
+- **Entries that go through routing:** the manual warns that a server given by name can then cause a lookup loop, and suggests a `hosts` entry for it (see 3.1). Jerry's entries are both `+local`.
+- **An entry can also be an object** with settings of its own, such as the names it is preferred for. Jerry uses the string form only.
+
+#### 3.4 to 3.13: fields Jerry does not write
+
+Jerry writes none of these ten fields. The defaults apply.
+
+| #    | Field                    | Default    | What it does                                                                                  | Note                            |
+| ---- | ------------------------ | ---------- | --------------------------------------------------------------------------------------------- | ------------------------------- |
+| 3.4  | `clientIp`               | none       | An address passed along to the resolver, so that it can give answers suited to that location. |                                 |
+| 3.5  | `queryStrategy`          | `UseIP`    | Which kinds of address the module asks for. `UseIP` asks for IPv4 and IPv6.                   |                                 |
+| 3.6  | `disableCache`           | `false`    | `true` turns the cache of answers off.                                                        |                                 |
+| 3.7  | `serveStale`             | `false`    | `true` hands out an expired answer at once and refreshes it in the background.                |                                 |
+| 3.8  | `serveExpiredTTL`        | `0`        | How many seconds an expired answer may still be handed out. Only used with `serveStale`.      |                                 |
+| 3.9  | `disableFallback`        | `false`    | `true` stops the module from asking fallback servers.                                         | Has to stay `false`, see below. |
+| 3.10 | `disableFallbackIfMatch` | `false`    | `true` skips the fallback servers when a server's own `domains` list matched.                 |                                 |
+| 3.11 | `enableParallelQuery`    | `false`    | `true` asks the servers all at once. `false` asks them one after another.                     | Keeps the priority order.       |
+| 3.12 | `useSystemHosts`         | not stated | `true` adds the server's own hosts file to `hosts` (3.1).                                     |                                 |
+| 3.13 | `tag`                    | none       | A label for the module's own queries, so that routing rules can match them.                   | No effect on `+local` entries.  |
+
+**Why `disableFallback` has to stay `false`:** in the manual's flow, a "fallback server" is any server that has no `domains` list of its own. Both of Jerry's entries are plain strings, so both count as fallback servers. With `true`, neither would be asked.
+
+### `routing`
+
+Manual: [Routing](https://xtls.github.io/en/config/routing.html)
+
+The `routing` module decides which outbound each connection leaves through. It holds a list of rules. For every connection the rules are checked from top to bottom, and the first rule that fits decides. A connection that fits no rule goes to the first outbound in the list (see 2).
+
+**Routing only selects the outbound. It does not change the connection's destination.**
+
+Jerry's routing has one job: refusing destinations early, before Freedom is reached. It has two rules for that:
+
+```text
+if    the destination IP address is on the Iran list (geoip:ir)           then  Blackhole (2.2)
+if    the destination IP address is private or reserved (geoip:private)   then  Blackhole (2.2)
+else  no rule fits, so the connection goes to Freedom (2.1), the first outbound
+```
+
+Where routing sits on the path of a connection:
+
+```text
+inbound    sniffing reads the name and sets it as the destination (1.7)
+routing    asks the dns module for the IP address when a rule needs it, then checks its rules
+Freedom    looks the name up again, checks finalRules, and connects (2.1)
+```
+
+The RoutingObject has four fields:
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+4.      "routing": {
+4.1       "domainStrategy": "IPOnDemand",
+4.2       "rules": [ "<TWO RULES: see 4.2>" ]
+// 4.3    script: not written
+// 4.4    balancers: not written
+        }
+}
+```
+
+#### 4.1 `domainStrategy`
+
+> `domainStrategy`: `"IPOnDemand"`. A name is looked up as soon as routing hits a rule object that needs an IP address.
+
+Decides whether and when routing looks a name up. A rule with an `ip` condition cannot be checked against a name. When the destination is a name, routing first has to ask the `dns` module (3) for its IP addresses, and this field says when it does that.
+
+**Jerry sets:** `"IPOnDemand"`.
+
+- **Why:** Jerry's one rule has an `ip` condition (see 4.2), and after sniffing the destination is usually a name (see 1.7). Routing has to resolve that name before it can check the rule.
+- **Why not `AsIs`, the default:** routing would do no lookup. The rule could not match a destination that is a name, and the Iran guard in routing would only work for connections that arrive as an IP address.
+- **Why not `IPIfNonMatch`:** it tries every rule with the name alone first, and only looks the name up in a second pass. That order is for configs that have rules on names. Jerry has none, so the result would be the same after one pass that cannot match anything.
+
+*FYI:*
+
+| Value          | When routing looks a name up                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `AsIs`         | Not at all. A rule with an `ip` condition cannot match a name. The default.                                                   |
+| `IPIfNonMatch` | First every rule is tried with the name only. If none fits, a second pass looks the name up at a rule with an `ip` condition. |
+| `IPOnDemand`   | As soon as a rule with an `ip` condition is reached.                                                                          |
+
+- **Only for names:** a destination that already is an IP address needs no lookup. Routing checks it directly.
+- **Several addresses:** when a name resolves to more than one address, the rule tries all of them. One match is enough for the rule to count as matched.
+- **For the check only:** the addresses are used to match the rule and for nothing else. The destination stays the name, and Freedom looks it up again before it connects (see 2.1.5.1).
+- **When the lookup fails here:** the rule cannot match on a resolved address. The connection still has to pass Freedom, which makes its own lookup with `Force` and checks `finalRules` (see 2.1.3.4 and 2.1.5.1).
+- **Not Freedom's `domainStrategy`:** see the table in 2.1.6.
+
+#### 4.2 `rules`
+
+> `rules`: two rules. Both send a destination to Blackhole: one for the Iran list (`geoip:ir`), one for private and reserved addresses (`geoip:private`).
+
+The list of rules. Each rule is a set of conditions, plus the outbound that takes the connection when they hold. The rules are checked from top to bottom, and the first one that fits decides. Inside one rule, all conditions have to hold together. A connection that fits no rule goes to the first outbound (see 2).
+
+**Jerry sets:**
+
+```jsonc
+"rules": [
+  {
+    "ip": ["geoip:ir"],
+    "outboundTag": "box-to-nowhere",
+    "ruleTag": "iran-guard"
+  },
+  {
+    "ip": ["geoip:private"],
+    "outboundTag": "box-to-nowhere",
+    "ruleTag": "private-guard"
+  }
+]
+```
+
+| Field         | What it is                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `ip`          | The condition: the destination IP address is on the named list of the geodata file (see 5).        |
+| `outboundTag` | Where a matching connection goes: the tag of Blackhole (see 2.2.3).                                |
+| `ruleTag`     | A label for the rule. It has no effect on matching.                                                |
+
+**The Iran rule:**
+
+- **What it does:** the server refuses to open connections to Iranian IP addresses. A connection that matches goes to Blackhole, which closes it at once.
+- **First guard of two:** Freedom has the same block in its `finalRules` (see 2.1.3.4). This rule is the early one. The one in Freedom also covers UDP packets later in a flow.
+
+TODO: state the reason for this rule.
+
+**The private rule:**
+
+- **What it does:** a destination that is not a real public address is closed at once. That covers home and office ranges, the machine itself, and `0.0.0.0`.
+- **Why it matters with NextDNS:** NextDNS answers a blocked name with `0.0.0.0` (see 3.3). With this rule, such a connection is dropped in routing and ends right away.
+- **It is not the real guard:** Freedom already blocks private and reserved addresses by default (see 2.1.3.4), but it holds a blocked connection for a while before closing it. This rule only makes the block immediate.
+
+**For both rules:**
+
+- **How a name gets checked:** a rule with an `ip` condition needs an IP address. When the destination is a name, routing looks it up first (see 4.1).
+- **Order:** the two lists do not overlap, so the order of the two rules does not matter.
+
+TODO (build day): confirm that `0.0.0.0` is on the `private` list of the geodata file Jerry uses, and compare how a blocked name behaves with and without the private rule.
+
+*FYI:*
+
+Fields of a rule that Jerry does not write:
+
+| Field         | What it matches or does                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `domain`      | The destination name. Same forms as in 1.7.4: a plain string, `domain:`, `full:`, `regexp:`, `geosite:`. |
+| `port`        | The destination port: one port, a range, or a list.                                                      |
+| `sourcePort`  | The port the connection came from.                                                                       |
+| `localPort`   | The port of the inbound that received the connection.                                                    |
+| `network`     | `tcp`, `udp`, or both.                                                                                   |
+| `sourceIP`    | The address the connection came from.                                                                    |
+| `localIP`     | The server address that received the connection.                                                         |
+| `user`        | The user, by the `email` label (see 1.4.1).                                                              |
+| `vlessRoute`  | A number read from two bytes of the VLESS user ID.                                                       |
+| `inboundTag`  | The tag of the inbound that received the connection (see 1.6).                                           |
+| `protocol`    | The traffic type found by sniffing: `http`, `tls`, `quic`, `bittorrent`.                                 |
+| `attrs`       | HTTP header names and values.                                                                            |
+| `process`     | The local program that opened the connection. Not for traffic from other machines.                       |
+| `balancerTag` | Sends the connection to a load balancer in place of one outbound.                                        |
+| `webhook`     | Sends an HTTP request to an address every time the rule matches.                                         |
+
+- **`ruleTag` and the log:** according to the manual, a match is written to the log under this label at the `info` level. Jerry leaves the log at its default level, so nothing is logged.
+
+#### 4.3 and 4.4: fields Jerry does not write
+
+| #   | Field       | Default | What it does                                                                                      |
+| --- | ----------- | ------- | ------------------------------------------------------------------------------------------------- |
+| 4.3 | `script`    | `""`    | The path to a Lua script that takes over the choice of outbound.                                  |
+| 4.4 | `balancers` | none    | A list of load balancers. A rule can point at one, and it then picks one outbound out of several. |
+
+Jerry has two fixed rules and one way out to the internet, so neither field has a job.
