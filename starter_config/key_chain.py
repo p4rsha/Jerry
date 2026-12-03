@@ -1,0 +1,162 @@
+from enum import StrEnum
+
+# The JSON keys of the server config Jerry writes. One class per JSON object.
+
+# The number after each key is its frame in the README.
+
+# Pattern -> kc.Section.OPTION
+
+# ###### Basic Objects ######
+
+class Outer(StrEnum):
+    INBOUNDS = "inbounds"    # 1
+    OUTBOUNDS = "outbounds"  # 2
+    DNS = "dns"              # 3
+    ROUTING = "routing"      # 4
+
+
+# ###### 1. INBOUNDS ######
+
+# One item of "inbounds"
+class Inbound(StrEnum):
+    PORT = "port"                        # 1.2
+    PROTOCOL = "protocol"                # 1.3
+    SETTINGS = "settings"                # 1.4
+    STREAM_SETTINGS = "streamSettings"   # 1.5
+    TAG = "tag"                          # 1.6  decide: nothing points at this tag
+    SNIFFING = "sniffing"                # 1.7
+
+
+# 1.4 "settings" of the vless inbound
+class VlessSettings(StrEnum):
+    USERS = "users"            # 1.4.1
+    FLOW = "flow"              # 1.4.2
+    DECRYPTION = "decryption"  # 1.4.3
+
+
+# One item of "users"
+class User(StrEnum):
+    ID = "id"        # 1.4.1
+    LEVEL = "level"  # 1.4.1  B?
+
+
+# 1.5 and 2.1.5 "streamSettings". Same object on an inbound and on an outbound.
+class StreamSettings(StrEnum):
+    METHOD = "method"                      # 1.5.1  B?
+    RAW_SETTINGS = "rawSettings"           # 1.5.2  B?
+    SECURITY = "security"                  # 1.5.3
+    REALITY_SETTINGS = "realitySettings"   # 1.5.4
+    FINALMASK = "finalmask"                # 1.5.5  B?
+    SOCKOPT = "sockopt"                    # 1.5.6 and 2.1.5.1
+
+
+# 1.5.2 "rawSettings". B?: the whole class goes if RAW_SETTINGS goes.
+class RawSettings(StrEnum):
+    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"
+    HEADER = "header"
+
+
+# "header" inside "rawSettings". B?: goes with RawSettings.
+class RawHeader(StrEnum):
+    TYPE = "type"
+
+
+# 1.5.4 "realitySettings"
+class RealitySettings(StrEnum):
+    SHOW = "show"                                      # 1.5.4.1   B?
+    TARGET = "target"                                  # 1.5.4.2
+    XVER = "xver"                                      # 1.5.4.3   B?
+    SERVER_NAMES = "serverNames"                       # 1.5.4.4
+    PRIVATE_KEY = "privateKey"                         # 1.5.4.5
+    MIN_CLIENT_VER = "minClientVer"                    # 1.5.4.6   B?
+    MAX_CLIENT_VER = "maxClientVer"                    # 1.5.4.7   B?
+    MAX_TIME_DIFF = "maxTimeDiff"                      # 1.5.4.8   B?
+    SHORT_IDS = "shortIds"                             # 1.5.4.9
+    MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  B?
+    LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11  B?
+    LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12  B?
+
+
+# The object inside both "limitFallback..." fields. B?: goes if both of them go.
+class LimitFallback(StrEnum):
+    AFTER_BYTES = "afterBytes"
+    BYTES_PER_SEC = "bytesPerSec"
+    BURST_BYTES_PER_SEC = "burstBytesPerSec"
+
+
+# 1.5.6 and 2.1.5.1 "sockopt". Same object on an inbound and on an outbound.
+class Sockopt(StrEnum):
+    TCP_CONGESTION = "tcpcongestion"     # 1.5.6    inbound. All lowercase in Xray.
+    DOMAIN_STRATEGY = "domainStrategy"   # 2.1.5.1  Freedom outbound
+
+
+# 1.7 "sniffing"
+class Sniffing(StrEnum):
+    ENABLED = "enabled"                    # 1.7.1
+    DEST_OVERRIDE = "destOverride"         # 1.7.2
+    METADATA_ONLY = "metadataOnly"         # 1.7.3  decide: no stated default
+    DOMAINS_EXCLUDED = "domainsExcluded"   # 1.7.4
+    IPS_EXCLUDED = "ipsExcluded"           # 1.7.5  B?
+    ROUTE_ONLY = "routeOnly"               # 1.7.6  B?
+
+
+# ###### 2. OUTBOUNDS ######
+
+# One item of "outbounds". Used by Freedom (2.1) and Blackhole (2.2).
+class Outbound(StrEnum):
+    SEND_THROUGH = "sendThrough"         # 2.1.1  B?  Freedom only
+    PROTOCOL = "protocol"                # 2.1.2 and 2.2.1
+    SETTINGS = "settings"                # 2.1.3 and 2.2.2 (B? on Blackhole)
+    TAG = "tag"                          # 2.1.4 and 2.2.3
+    STREAM_SETTINGS = "streamSettings"   # 2.1.5  Freedom only
+
+
+# 2.1.3 "settings" of the Freedom outbound
+class FreedomSettings(StrEnum):
+    USER_LEVEL = "userLevel"           # 2.1.3.2  B?
+    PROXY_PROTOCOL = "proxyProtocol"   # 2.1.3.3  B?
+    FINAL_RULES = "finalRules"         # 2.1.3.4  upstream may rename it to "firewall"
+
+
+# One item of "finalRules" (2.1.3.4)
+class FinalRule(StrEnum):
+    ACTION = "action"
+    NETWORK = "network"         # B?
+    IP = "ip"
+    BLOCK_DELAY = "blockDelay"  # B?  upstream is moving it to "delay" under "blockSettings"
+
+
+# 2.2.2 "settings" of the Blackhole outbound. B?: the whole class.
+class BlackholeSettings(StrEnum):
+    RESPONSE = "response"
+
+
+# "response" inside Blackhole's "settings". B?: goes with BlackholeSettings.
+class BlackholeResponse(StrEnum):
+    TYPE = "type"
+
+
+# ###### 3. DNS ######
+
+class Dns(StrEnum):
+    SCRIPT = "script"     # 3.2  B?
+    SERVERS = "servers"   # 3.3  the items are plain strings, so no class for them
+
+
+# ###### 4. ROUTING ######
+
+class Routing(StrEnum):
+    DOMAIN_STRATEGY = "domainStrategy"   # 4.1
+    RULES = "rules"                      # 4.2
+
+
+# One item of "rules" (4.2)
+class RoutingRule(StrEnum):
+    IP = "ip"
+    OUTBOUND_TAG = "outboundTag"
+    RULE_TAG = "ruleTag"
+
+
+class Unusded(StrEnum):
+    LISTEN = "listen"                    # 1.1
+

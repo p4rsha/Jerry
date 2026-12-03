@@ -54,8 +54,9 @@ The starter config is my own take on Xray for a 2 node set-up. If you would rath
 - This section reflects my understanding of Xray. It was written from the English manual + LLM translations of the Chinese manual.
 - The manual appears to be written in Chinese first. If something here disagrees with it, trust the [Chinese manual](https://xtls.github.io/config/).
 - 如果你看不懂中文 give the [full manual as a single text file](https://xtls.github.io/llms-full.txt) to an LLM, as described under "Use AI to configure Xray more reliably" on the [English configuration page](https://xtls.github.io/en/config/).
+- As I was working on the README, Xray got updated. Just a heads up that this README can go stale.
 
-> Checked against Xray `<version>` on `<date>`.
+> README last checked against Xray `v26.10.31` on `2026-12-02`.
 
 ### Basic configuration modules (AKA top-level keys)
 
@@ -63,9 +64,15 @@ Manual: <https://xtls.github.io/en/config/>
 
 An Xray config is a single JSON object with 15 top-level keys, which the manual calls basic configuration modules. The server and the client use the same format with different content.
 
-With the starter config, Jerry writes the server config and produces the matching client link (URI / QR code). The client application builds its own config from that link.
+With the starter config, Jerry writes the server config and produces the matching client link (URI). The client application builds its own config from that link.
 
-Jerry's starter config uses five of the 15 modules. They are numbered below in the order this section covers them.
+*Note:*
+> I dropped the QR code gen from URI cuz the scope was getting out of hand. If I miss a clean-up, it's legacy leftover.
+
+*Warning:*
+> It goes without saying, but, **DO NOT SELF LEAK YOUR SHIT BY USING ONLINE QR GENERATORS OR URI PARSERS**.
+
+Jerry's starter config uses four of the 15 modules. They are numbered below in the order this section covers them.
 
 ```jsonc
 {
@@ -353,6 +360,8 @@ Fields Jerry does not set: `outbound` (the outbound used for the downloads; when
 
 **Why Jerry leaves it out:** Well , basically because I ran out of time for V.1. Jerry uses PQ encryption, so, setting appropriate min version would be the smart thing to do. BUT , it's taking me forever to get this out, so shipping without it.
 
+## Detailed Documentation
+
 ### `inbounds`
 
 Manual: [Inbound](https://xtls.github.io/en/config/inbound.html)
@@ -364,7 +373,7 @@ An inbound is the end of a link where a node accepts connections. The same word 
 | Client | apps on the device                    | the server                         |
 | Server | client                                | open internet                      |
 
-The client's outbound and the server's inbound are the two ends of one link, so their settings have to match. Jerry writes the server's end into the config file and hands over the client's end as the link (URI / QR code).
+The client's outbound and the server's inbound are the two ends of one link, so their settings have to match. Jerry writes the server's end into the config file and hands over the client's end as the link (URI).
 
 Each item in the `inbounds` array is one InboundObject with seven fields:
 
@@ -373,16 +382,16 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
   // Not valid JSON: the numbers are for reference only.
 1.    "inbounds": [
         {          // Server's Inbound | Client's Inbound
-1.1       "listen": "<READ FROM THE SERVER: IPv4v6> | 127.0.0.1",
-1.2       "port": "443 | <chosen by the client app on >",
+// 1.1    listen: not written, the default 0.0.0.0 applies | 127.0.0.1
+1.2       "port": "443 | <chosen by the client app>",
 1.3       "protocol": "vless | <chosen by the client app>",
 1.4       "settings": {},
 1.5       "streamSettings": {},
-1.6       "tag": "identifier",
+1.6       "tag": "client-to-box",
 1.7       "sniffing": {
             "enabled": true,
             "destOverride": ["http", "tls", "quic"]
-                      }
+          }
         }
       ]
 }
@@ -390,13 +399,24 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 
 #### 1.1 `listen`
 
-> `listen`: an IP address the node holds. On the server, read from the server itself. On the client, `127.0.0.1`.
+> `listen`: not written on the server. The default, `0.0.0.0`, applies.
 
-The IP address a node binds to and accepts connections on. In the server's config, it is where the client connects. In the client's config, it is where the apps on the device connect, usually `127.0.0.1`.
+The IP address a node binds to and accepts connections on. In the server's config, it is where the client connects. In the client's config, it is where the apps on the device connect, usually `127.0.0.1` (written by the VPN client itself).
+
+**Jerry sets:** nothing. The field is left out of the server's inbound.
+
+- **Why:** with the default, Xray accepts connections on every address the server holds. Jerry has no address to read, and nothing goes stale if the server's own address changes. It also works on servers behind NAT, where the address the server holds is not the public one.
+
+The public address the user inputs is used for the SSH setup and for the client's outbound link.
+
+**⚠️WARNING💀:**
+
+> with `listen` left out, Xray accepts connections on port `443` **at every address the server holds.** On a server with one or two addresses, it's fine to leave it to default to `0.0.0.0` / `::`. **On a server that holds a whole IP range, every one of those addresses answers. If your server holds many addresses, pin `listen` to one IP address**
 
 *FYI:*
 
-- **Default:** `0.0.0.0`, which means every IP address the server holds.
+- **Default:** `0.0.0.0`, which means every IP address the server holds. `::` means the same, and both cover IPv4 and IPv6 together.
+- **One address:** `listen` takes a single IP address. An inbound pinned to one address serves that address only, so IPv4 or IPv6 and not both.
 - **Also accepts:** a Unix socket path in place of an address. If you fancy putting Xray behind a reverse proxy on your server, this is the option to look at.
 - **Note:** on a UDP inbound, a server that holds several IP addresses should bind to one specific address.
   - With TCP, the handshake settles both ends of a connection: the client's address, and the server address the client contacted. Every reply leaves from that server address.
@@ -405,23 +425,15 @@ The IP address a node binds to and accepts connections on. In the server's confi
   - Binding to one address leaves the kernel nothing to choose.
   - Jerry's inbound is TCP, so this does not affect the starter config.
 
-**Jerry sets:** the server's inbound only. Its `listen` is read from the server.
-
-The client's inbound is written by the client application, not by Jerry. It is usually `127.0.0.1`.
-
-The public address the user inputs is used for the SSH setup and for the client's outbound link. Jerry does not use it for the server's inbound: it runs a command on the server to read the address, so that servers behind NAT do not break.
-
-*Note:*
-
-On the server side, Jerry pins the IP address Xray listens on. This breaks the config if the address the server itself holds ever changes, for example after a reboot. If that happens, change this field to `0.0.0.0`.
-
-> TODO: state why Jerry binds to one address instead of `0.0.0.0`.
-
 #### 1.2 `port`
 
 > `port`: number | "env:variable" | string
 
 The port a node listens on, at the address given in `listen`. In the server's config, it is the port the client connects to. In the client's config, it is the port the apps on the device connect to.
+
+**Jerry sets:** `443` on the server's inbound. It is the port HTTPS uses, and the REALITY disguise presents the server as an ordinary HTTPS site.
+
+The client's inbound port is chosen by the client application, not by Jerry. The manual's sample uses `1080`.
 
 *FYI:*
 
@@ -429,13 +441,10 @@ The port a node listens on, at the address given in `listen`. In the server's co
 - **Also accepts:** `"env:NAME"`, which reads the port from an environment variable.
 - **Note:** each port in a range gets its own listening socket, so large ranges are costly. The manual says problems may start as the count nears four digits.
 
-**Jerry sets:** `443` on the server's inbound. It is the port HTTPS uses, and the REALITY disguise presents the server as an ordinary HTTPS site.
+**!Note:**
+> Make sure ufw / provider packet filter allows tcp on port 443 if you are using the starter config!
 
-The client's inbound port is chosen by the client application, not by Jerry. The manual's sample uses `1080`.
 
-The same `443` appears in the client's outbound link, right after the server's public address.
-
-> TODO (setup side): the port has to be open in the server's firewall, and on some providers in the provider's firewall too.
 
 #### 1.3 `protocol`
 

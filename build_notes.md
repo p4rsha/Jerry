@@ -24,11 +24,11 @@ The files in `starter_config/`:
 - `config_cooker.py`: read vault, cook config
 - `uri_cooker.py`: read vault, cook URI
 
-## Buckets
-
 ### user_inputs
 
 ### generate_values
+
+1. 
 
 ### config_cooker
 
@@ -39,3 +39,16 @@ The files in `starter_config/`:
 Questions that reading can answer, to make sure a ruling is solid.
 
 ### other
+
+#### 1. Version Checker
+
+The repo holds a flag: "green for X" (the starter config is known to work on Xray X).
+
+A new Xray version Y comes out. You look at the update and ask:
+"does anything break for my starter config?"
+
+  no                ->  move the flag: green for Y
+  yes, I have time  ->  fix the config, then green for Y
+  yes, no time      ->  write a warning: known to break on Y
+
+  
