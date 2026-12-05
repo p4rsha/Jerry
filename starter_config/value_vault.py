@@ -9,6 +9,7 @@ import declarations
 @dataclass(frozen=True, slots=True)
 class Declared:
     port: int = declarations.PORT
+    protocol: str = declarations.PROTOCOL
 
 
 @dataclass(frozen=True, slots=True)

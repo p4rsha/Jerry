@@ -3,7 +3,8 @@
 # inbound
 
 PORT : int = 443
-
+PROTOCOL: str = 'vless'
+FLOW: str = 'xtls-rprx-vision'
 
 # outbound
 

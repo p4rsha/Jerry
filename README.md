@@ -257,7 +257,6 @@ Fields Jerry does not set: `outbound` (the outbound used for the downloads; when
 > TODO: the manual warns against using this module on low-memory devices. Check it on the smallest server Jerry targets.
 > TODO: `assets` can only replace files that already exist. Confirm the installer has placed `geoip.dat` before the first scheduled run.
 
-
 ##### 6. `log`
 
 [LogObject](https://xtls.github.io/en/config/log.html)
@@ -403,15 +402,18 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 
 The IP address a node binds to and accepts connections on. In the server's config, it is where the client connects. In the client's config, it is where the apps on the device connect, usually `127.0.0.1` (written by the VPN client itself).
 
-**Jerry sets:** nothing. The field is left out of the server's inbound.
+**Choice and Rationale**
+Not written so it assumes default value. With the default, Xray accepts connections on every address the server holds. Jerry has no address to read, and nothing goes stale if the server's own address changes. It also works on servers behind NAT, where the address the server holds is not the public one.
 
-- **Why:** with the default, Xray accepts connections on every address the server holds. Jerry has no address to read, and nothing goes stale if the server's own address changes. It also works on servers behind NAT, where the address the server holds is not the public one.
-
-The public address the user inputs is used for the SSH setup and for the client's outbound link.
+#V2_Note:
+> The public address the user inputs is used for the SSH setup and for the client's outbound link.
 
 **⚠️WARNING💀:**
 
 > with `listen` left out, Xray accepts connections on port `443` **at every address the server holds.** On a server with one or two addresses, it's fine to leave it to default to `0.0.0.0` / `::`. **On a server that holds a whole IP range, every one of those addresses answers. If your server holds many addresses, pin `listen` to one IP address**
+
+#V2_Note:
+> Can run a command that checks if the user's server has more than 1 , then , present the user with the IP's, and be like : ALOOO. Which one do you want homie ?
 
 *FYI:*
 
@@ -427,13 +429,17 @@ The public address the user inputs is used for the SSH setup and for the client'
 
 #### 1.2 `port`
 
-> `port`: number | "env:variable" | string
+> `port`: `443`
 
 The port a node listens on, at the address given in `listen`. In the server's config, it is the port the client connects to. In the client's config, it is the port the apps on the device connect to.
 
-**Jerry sets:** `443` on the server's inbound. It is the port HTTPS uses, and the REALITY disguise presents the server as an ordinary HTTPS site.
-
 The client's inbound port is chosen by the client application, not by Jerry. The manual's sample uses `1080`.
+
+**Choice and Rationale**
+Port 443; it is THE port HTTPS uses, and the REALITY disguise presents the server as an ordinary HTTPS site.
+
+#V2_Note:
+> Check the ufw / packet filter. Make sure that TCP port 443 is free. If not, run ufw / fire wall check. Tell user if you think it's their provider. Also ... if now uwf, part of A has to be like -> ALOOO. WHAT ARE YOU DOING WITH NO UFW AND NO LIMIT ON SSH ? CLOSE THEM DUMBASS!!!
 
 *FYI:*
 
@@ -444,13 +450,14 @@ The client's inbound port is chosen by the client application, not by Jerry. The
 **!Note:**
 > Make sure ufw / provider packet filter allows tcp on port 443 if you are using the starter config!
 
-
-
 #### 1.3 `protocol`
 
-> `protocol`: one protocol name
+> `protocol`: `vless`
 
 The protocol an inbound speaks: the agreed format in which the two ends of the link exchange bytes. It is chosen once per inbound, and the choice decides the shape of `settings` (1.4).
+
+**Choice and Rationale**
+`vless` on the server's inbound. Jerry pairs [VLESS](https://xtls.github.io/en/config/inbounds/vless.html) with REALITY and Vision(xTLS). Vision and VLESS Encryption are both set in `settings`. For a `client -> box` architecture, it performs best imo.
 
 *FYI:*
 
@@ -460,8 +467,6 @@ The manual lists eleven inbound protocols. They fall into two groups, by who is 
 | ------------------------------ | ---------------------------------------------------------------------------- |
 | another proxy node             | `vless`, `vmess`, `trojan`, `shadowsocks`, `wireguard`, `hysteria`, `masque` |
 | an app or the operating system | `socks`, `http`, `tun`, `tunnel`                                             |
-
-**Jerry sets:** `vless` on the server's inbound. [VLESS](https://xtls.github.io/en/config/inbounds/vless.html) with REALITY and Vision is the setup the Xray manual recommends for a client that connects directly to its server. Vision and VLESS Encryption are both set in `settings`.
 
 The client's outbound uses `vless` as well, since it is the other end of the same link. The client's inbound uses a protocol from the second group, chosen by the client application.
 
@@ -488,7 +493,7 @@ With `vless`, `settings` has four fields :
 1.4.1       "users": [
               {
                 "id": "<GENERATED: xray uuid>",
-                "level": 0 // It's personal use , so , Jerry cooks 1 user , all users are level 0
+                // "level": 0 ->  It's personal use , so , Jerry cooks 1 user , all users are level 0
               }
             ],
 1.4.2       "flow": "xtls-rprx-vision", // XTLS Vision. It hides the TLS inside TLS traffic pattern through padding. 
@@ -498,29 +503,31 @@ With `vless`, `settings` has four fields :
 }
 ```
 
-##### 1.4.1 `users`
+##### 1.4.1 `users` ( 1.4.1.1 )
 
-> `users`: one user, with an `id` generated on the server and `level` 0.
+> `users`:  A single generated UUID `id`
 
 The list of users the server accepts. Each user is one identity that a client can connect with.
 
-**Jerry sets:**
+**Choice and Rationale:**
 
-- `id`: a random UUID, generated on the server with `xray uuid`. The same UUID goes into the client's link.
-- `level`: `0`. Jerry creates one user for personal use, and the `policy` module is left out, so there is only one level.
+- `id`: a random UUID, generated with `xray uuid`. This UUID is also used by the uri cooker.
+- `level`: Not written, defaults to `0`.
 
 | Field     | What it is                                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `id`      | The user's ID, which works as the VLESS password. A UUID, or any string shorter than 30 bytes, which Xray maps to a UUID. |
 | `level`   | The user level, which selects the `policy` rules that apply. Default `0`.                                                 |
 
-Fields Jerry does not set: `email` (nothing reads the label), `flow` (set once in 1.4.2 instead), and `reverse` (the server is not used as a reverse proxy).
-
 - **Note:** a custom string and the UUID it maps to are the same user. A string that is easy to guess is therefore a weak ID.
 
 *FYI:*
 
-Each user can carry five fields. Here are the ones Jerry does not write:
+Jerry does not set the following:
+
+1. `email` (nothing reads the label),
+2. `flow` (set once in 1.4.2 instead),
+3. and `reverse` (the server is not used as a reverse proxy).
 
 | Field     | What it is                                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -528,33 +535,50 @@ Each user can carry five fields. Here are the ones Jerry does not write:
 | `flow`    | The flow control mode for this user. Left empty, the user takes the value of `settings.flow` (1.4.2).                     |
 | `reverse` | Turns this user's connections into a reverse proxy tunnel, and disables normal use for that user.                         |
 
+#V2_Note
+> Can perhaps enable jerry to add users? Maybe init 1 user, then add. Or, off the bat , support multi user set-up. Seems ultra fancy tho...
+> Jerry needs to install Xray on the server. It also has to update if it exists on box
+
 ##### 1.4.2 `flow`
 
-> `flow`: `xtls-rprx-vision`, set once for every user.
+> `flow`: `xtls-rprx-vision`
 
 The flow control mode for the inbound. It decides how the traffic inside the link is handled, and with it whether Vision is used. The value set here is the default for every user whose own `flow` is empty.
 
-**Jerry sets:** `xtls-rprx-vision`.
+The client's uri must include `xtls-rprx-vision`, since both ends use Vision. **However** a server side value of `xtls-rprx-vision` can also match with a client's flow set to `xtls-rprx-vision-udp443`.
 
-- **What Vision does:** the client's traffic is usually TLS already, so carrying it inside REALITY produces TLS inside TLS, which has a recognizable pattern of sizes and timing. Vision pads the inner TLS handshake to hide that pattern. After the handshake, when the inner traffic is TLS 1.3, it passes the rest through as it is, without wrapping it a second time.
-- **Why here and not on the user:** a non-empty value at this level cannot be switched off from a user entry, because an empty user `flow` falls back to it. Vision is therefore on for every user.
-- **The client's link** carries the same value, since both ends of the link have to use the same mode.
+| Value                     | Server's inbound | Client's outbound | What it does                                      |
+| ------------------------- | ---------------- | ----------------- | ------------------------------------------------- |
+| empty, or left out        | yes              | yes               | A regular TLS proxy, with no Vision.              |
+| `xtls-rprx-vision`        | yes              | yes               | Vision. On the client, it also blocks UDP 443.    |
+| `xtls-rprx-vision-udp443` | no               | yes               | Vision, without the block on UDP 443.             |
 
-**Vision and QUIC:** by default, Vision blocks QUIC. This happens on the client's device, before anything enters the tunnel: UDP traffic to port 443 is intercepted there, and the browser falls back to HTTPS over TCP.
+REALITY (transport security) sets up an outer TLS layer between the client and the server. Inside it travels the inner connection: the app's own TLS to the site it wants (not to be confused with `target`). When that inner connection is TLS 1.3, Vision stops encrypting it a second time and passes the already encrypted bytes straight through.
 
-There are two reasons for the block. First, Vision cannot do its job on QUIC. Its padding and pass-through are built for TLS over TCP, and QUIC traffic gets neither. Second, speed. With HTTPS over TCP, the data is encrypted once, by the browser: after the handshake, Vision lets the browser's TLS 1.3 data through without the outer layer encrypting it again. QUIC would instead run on top of the tunnel's TCP, with both layers resending and pacing. Jerry keeps this default.
+However, **every inner TLS connection over TCP has to complete its own TLS handshake, which has a recognizable pattern of sizes and timing** (QUIC is blocked on the client, see the warning below). Vision saves the day by padding the inner TLS handshake, which hides that pattern.
 
-**WARNING: Use `-udp443` at your own risk:**
-> the block can be turned off on the client, by setting the flow there to `xtls-rprx-vision-udp443`. The server needs no change. QUIC then goes through the tunnel, but Vision does not work on those connections: no padding and no pass-through. Use it if you use programs that only speak QUIC , but be wary of the trade-off.
+*Note:*
+> Do not get this twisted with Final Mask (1.5.5). Final Mask sits outside the transport security: on the wire it comes in front of the outer TLS, in the clear. Vision works inside the outer TLS, on the inner connection.
+
+**Choice and Rationale**
+`xtls-rprx-vision`, set here; can be set per user inside the UserObject, in which case it takes priority.
+
+The outer `flow` value, is the default in case per-user is not configured. If a user specifies a `flow` value, that takes precedence. Jerry leaves the user's `flow` out and sets XTLS up as the default for every user.
+
+**⚠️WARNING💀:Vision and QUIC**
+By default, Vision blocks QUIC. This happens on the client side, so no QUIC reaches the server. The app sends its UDP packets to port 443 (via `lo` or `tun0`), but the Xray client on the device refuses to proxy them; it never makes the `write()` syscall that would send them into the tunnel. Accordingly, apps with fallback options, such as a browser, fall back to HTTPS over TCP.
+
+There are two reasons for the block.
+
+First, Vision cannot do its job on QUIC. Its padding and pass-through are built for TLS over TCP, and QUIC traffic gets neither.
+
+Second, speed. With HTTPS over TCP, the data is encrypted once, by the browser: after the handshake, Vision lets the browser's TLS 1.3 data through without the outer layer encrypting it again. QUIC would instead run on top of the tunnel's TCP, with both layers resending and pacing. Jerry keeps this default.
+
+💀
+> The block can be turned off on the client, by setting the flow to `xtls-rprx-vision-udp443`. QUIC goes through the tunnel, but **Vision does not work on those connections**. You can use it if you use programs that only speak QUIC , but be wary of the trade-off.
 
 *FYI:*
-
-| Value              | What it means                        |
-| ------------------ | ------------------------------------ |
-| empty, or left out | A regular TLS proxy, with no Vision. |
-| `xtls-rprx-vision` | Vision, as described above.          |
-
-- **Note:** Vision only works in certain setups: over TCP with TLS or REALITY, or with VLESS Encryption turned on.
+Vision only works in certain setups: over TCP with TLS or REALITY, or with VLESS Encryption turned on.
 
 ##### 1.4.3 `decryption`
 

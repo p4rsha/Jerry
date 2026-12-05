@@ -37,7 +37,6 @@ class VlessSettings(StrEnum):
 # One item of "users"
 class User(StrEnum):
     ID = "id"        # 1.4.1
-    LEVEL = "level"  # 1.4.1  B?
 
 
 # 1.5 and 2.1.5 "streamSettings". Same object on an inbound and on an outbound.

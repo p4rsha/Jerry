@@ -1,0 +1,66 @@
+# My Notes
+
+## Values
+
+### user_inputs
+
+1. The IP address
+
+### generate_values
+
+1. UUID ( used in server and client ).
+
+### config_cooker
+
+### uri_cooker
+
+### research
+
+Questions that reading can answer, to make sure a ruling is solid.
+
+### other
+
+In V2 -> box exists, so , no need to install on local as well.
+In V1 -> need a work around
+
+V1. Need a workaround for uuid gen.
+
+
+
+
+
+#### 1. Version Checker
+
+The repo holds a flag: "green for X" (the starter config is known to work on Xray X).
+
+A new Xray version Y comes out. You look at the update and ask:
+"does anything break for my starter config?"
+
+  no                ->  move the flag: green for Y
+  yes, I have time  ->  fix the config, then green for Y
+  yes, no time      ->  write a warning: known to break on Y
+
+
+## Pass 2 jobs
+
+1. Fix the docs. The README should read as a proper README.
+2. Drop each finding into a bucket (see Buckets).
+
+## Starter Config Builder
+
+One program, one set of values, two outputs.
+
+- a) `Jerry_Starter_Config`: goes to the server, Xray reads it
+- b) URI / QR: stays on my PC, shown in the terminal
+
+Where a value comes from:
+
+- Logic: fixed by my rulings
+- User Input: typed in by the user
+- Gen Commands: made fresh by a command
+
+The files in `starter_config/`:
+
+- `user_inputs.py` and `generate_values.py` fill `value_vault.py`
+- `config_cooker.py`: read vault, cook config
+- `uri_cooker.py`: read vault, cook URI
