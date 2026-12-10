@@ -52,15 +52,8 @@ class StreamSettings(StrEnum):
     SOCKOPT = "sockopt"                    # 1.5.6 and 2.1.5.1
 
 
-# 1.5.2 "rawSettings". B?: the whole class goes if RAW_SETTINGS goes.
-class RawSettings(StrEnum):
-    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"
-    HEADER = "header"
 
 
-# "header" inside "rawSettings". B?: goes with RawSettings.
-class RawHeader(StrEnum):
-    TYPE = "type"
 
 
 # 1.5.4 "realitySettings"
@@ -160,6 +153,9 @@ class RoutingRule(StrEnum):
 
 
 class Unusded(StrEnum):
-    LISTEN = "listen"                    # 1.1
-    METHOD = "method"                      # 1.5.1
-    RAW_SETTINGS = "rawSettings"           # 1.5.2
+    LISTEN = "listen"                              # 1.1
+    METHOD = "method"                              # 1.5.1
+    RAW_SETTINGS = "rawSettings"                   # 1.5.2
+    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"  # 1.5.2.1
+    HEADER = "header"                              # 1.5.2.2  
+    TYPE = "type"                                  # 1.5.2.2.1  

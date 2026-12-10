@@ -770,25 +770,24 @@ The manual lists nine methods:
 
 > `rawSettings`: not written (both of its fields stay at their defaults)
 
-The settings that belong to the `raw` method in 1.5.1. Xray reads this object only when `method` is `raw`. It has two fields, and both are off by default.
+The settings object of the RAW transport method (1.5.1). Xray reads it only when configured `method` is `raw`. It has two sub-fields: `acceptProxyProtocol` and `header`.
 
 **Choice and Rationale**
+`rawSettings`: not written
 
-Jerry does not write `rawSettings`, because it wants both fields at their defaults.
+Jerry keeps both fields at their default values, so the object is omitted.
 
-- **Why `acceptProxyProtocol` stays off:** nothing sits in front of Jerry's server, so no one would send a PROXY protocol line. With the setting on, a connection that does not start with it is closed, which would lock out every client.
-- **Why `header` stays `none`:** the fake HTTP header is a disguise for a link that has no TLS. Under REALITY the link already looks like TLS to a real site, so a fake header would add nothing.
-
+- **`acceptProxyProtocol` stays `false`:** no reverse proxy sits in front of Jerry's server, so no peer sends a PROXY protocol header. This is only useful if the outbound to this inbound , say Ngnix infront of Xray, does send proxy protocol line.
+- **`header` stays `none`:** Jerry relies on REALITY (1.5.3) for camouflage.
 *FYI:*
 
-| Field                 | Default              | What it is                                                                                                                                                                  |
-| --------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `acceptProxyProtocol` | `false`              | Whether the inbound expects a PROXY protocol line at the start of every connection. A reverse proxy in front of Xray sends that line to pass on the visitor's real address. |
-| `header`              | `{ "type": "none" }` | A fake header placed in front of the data. `none` sends the data as it is; `http` makes it look like an HTTP request and response.                                          |
+| Field                 | Default              | Description |
+| --------------------- | -------------------- | ----------- |
+| `acceptProxyProtocol` | `false`              | Inbound only. Whether the inbound requires the PROXY protocol, which a reverse proxy such as HAProxy or Nginx uses to pass on the real source IP address and port of a request. |
+| `header`              | `{ "type": "none" }` | Packet header obfuscation. `none` applies no obfuscation; `http` applies HTTP obfuscation. |
 
-*Note:* `acceptProxyProtocol` applies to inbounds only.
-
-*Note:* with `header` set to `http`, both ends need the same fake header settings.
+*Note:*
+> HTTP obfuscation must be configured on both the inbound and the corresponding outbound, with consistent content.
 
 ##### 1.5.3 `security`
 

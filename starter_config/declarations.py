@@ -29,10 +29,11 @@ FLOW: str = 'xtls-rprx-vision'
 # Client Side Only Declared Values
 
 # inbound
-TYPE: str = 'tcp'
+
 
 
 # outbound
+TYPE: str = 'tcp'
 
 # routing
 
