@@ -9,6 +9,7 @@
 ### generate_values
 
 1. UUID ( used in server and client ).
+2. xray vlessenc for the Server and Clinet String ( choosing the x255519 pair for V1 )
 
 ### config_cooker
 
