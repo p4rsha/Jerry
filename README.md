@@ -770,7 +770,7 @@ The manual lists nine methods:
 
 > `rawSettings`: not written (both of its fields stay at their defaults)
 
-The settings object of the RAW transport method (1.5.1). Xray reads it only when configured `method` is `raw`. It has two sub-fields: `acceptProxyProtocol` and `header`.
+The settings object of the RAW transport method (1.5.1). Xray reads it only when `method` is `raw`. It has two sub-fields: `acceptProxyProtocol` and `header`.
 
 **Choice and Rationale**
 `rawSettings`: not written
@@ -791,25 +791,27 @@ Jerry keeps both fields at their default values, so the object is omitted.
 
 ##### 1.5.3 `security`
 
-> `security`: `reality`.
+> `security`: `reality`
 
-The transport security: the encryption and handshake layer that wraps the link. One kind is chosen, and both ends have to choose the same one. If you use Vless encryption and not in shit hole country that runs DPI, you can skip security.
+The transport security: the mechanism that protects the connection between the two peers during transport. A connection uses one option, and **both peers must be configured with the same one.**
 
-**Jerry sets:** `reality`.
+**Choice and Rationale**
+`security`: `reality`
 
-- **Why:** REALITY makes the link look like a TLS connection to a real, well-known website(the  `target`). It needs no domain name and no certificate of the server's own, and someone who probes the server is shown that real website. The details are in `realitySettings` (1.5.4).
-- **The client's link** names the same kind.
+REALITY is a modified form of TLS that uses the appearance and handshake characteristics of a target site as camouflage. From the outside, the traffic is consistent with ordinary web browsing. Traffic that fails REALITY authentication, such as a probe, is forwarded directly to the target site (`target`, 1.5.4.2). The server needs neither a domain name nor a TLS certificate of its own. The fields are covered in `realitySettings` (1.5.4).
+
+The client URI carries the same choice in its `security` parameter. Jerry writes `security=reality`; if the parameter is omitted, the share link standard defaults it to `none`.
 
 *FYI:*
 
-| Value     | What it means                                                                   | Works with             |
-| --------- | ------------------------------------------------------------------------------- | ---------------------- |
-| `none`    | No security layer. This is the default.                                         | -                      |
-| `tls`     | Ordinary TLS, with a certificate of the server's own.                           | all eight methods      |
-| `reality` | A modified TLS that borrows the look and the handshake traits of a target site. | `raw`, `xhttp`, `grpc` |
+| Value     | Meaning | Compatible transport methods |
+| --------- | ------- | ---------------------------- |
+| `none`    | No transport security. This is the default. | All except `hysteria` and `masque`. |
+| `tls`     | Standard TLS, with a certificate of the server's own. | All nine. `hysteria` and `masque` require it. |
+| `reality` | A modified form of TLS that uses the appearance and handshake characteristics of a target site as camouflage. | `raw`, `xhttp`, `grpc`. |
 
-- **Note:** `hysteria` and `masque` require `tls`.
-- **Note:** with VLESS, `none` is only acceptable on a trusted private network, or with VLESS Encryption turned on.
+*Note:*
+> With `security` set to `none`, VLESS can connect only to private network addresses, unless VLESS Encryption (1.4.3) is enabled. VLESS Encryption protects the payload, but the manual cautions that the ability to communicate securely over the public Internet does not imply the ability to circumvent censorship.
 
 ##### 1.5.4 `realitySettings`
 

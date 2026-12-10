@@ -16,6 +16,7 @@
 ### uri_cooker
 
 1. THE CLIENT NEEDS type = tcp!
+2. 
 
 ### research
 
