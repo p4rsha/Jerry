@@ -657,7 +657,55 @@ The default behavior for fallback: a connection that fails the VLESS check is cl
 
 Manual: [Transport](https://xtls.github.io/en/config/transport.html)
 
-`streamSettings` is the transport configuration. It decides how the bytes of the link are carried between the two nodes, underneath the VLESS protocol. Both ends of a link have to use matching settings, which is why most of these choices also appear in the client's link. -> HERE
+`streamSettings` is Xray's interface for configuring the transport of a connection (how two nodes on a particular edge communicate). Every inbound and outbound may include one. Both sides of the edge must be configured to be compatible with one another.
+
+*Note:*
+> Remember, a protocol is just 2 nodes agreeing to something. 1.5 is the server's inbound, and the client connects to it directly. So the client's outbound, built from the URI values, must match the inbound values we cook for the server.
+
+Specifically, 6 of its fields get a frame here:
+
+1. `method`: picks the transport method. The default is `raw`.
+2. `○○Settings`: the settings of the chosen method. Every method has its own settings object.
+3. `security`: picks the transport security: `none`, `tls` or `reality`.
+4. `○○Settings`: the settings of the chosen security.
+5. `finalmask`: configures the final stage of traffic obfuscation.
+6. `sockopt`: configures low-level network behavior.
+
+The manual groups the settings into three layers:
+
+| Layer              | Fields                                                  | Jerry sets                                                                |
+| ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Transport method   | `method`, plus the settings object of the chosen method | nothing written. The default `raw` applies: plain TCP with nothing added  |
+| Transport security | `security`, plus the settings object of the chosen kind | `reality`                                                                 |
+| Extra settings     | `finalmask`, `sockopt`                                  | both empty                                                                |
+
+**Note:**
+> Jerry uses `raw` as the method with defaults, thus `method` and `rawSettings` are left out. The README still has entries on them however.
+
+**⚠️Note:**
+> If you wanna cook a CDN fronted config, look into xhttp.
+
+Given Jerry's choices , the config has the following structure:
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+1.5       "streamSettings": {
+// 1.5.1    method: not written, the default raw applies
+// 1.5.2    rawSettings: not written, both of its fields are at their defaults
+1.5.3       "security": "reality",
+1.5.4       "realitySettings": { "<12 fields, see 1.5.4>" },
+1.5.5       "finalmask": {},
+1.5.6       "sockopt": { "tcpcongestion": "bbr" }
+          }
+}
+```
+
+##### 1.5.1 `method`
+
+> `method`: not written (default `raw`)
+
+The transport method: It allows you to optionally add a protocol layer (HTTP, gRPC, WebSocket) around the VLESS payload, enabling multi node network configurations. Each connection uses exactly one transport method, and both peers must be configured with the same method.
 
 ```ASCII
 [ IP ][ TCP ][ finalmask: optional ][ REALITY ][ Shell ][ VLESS ][ Payload ]
@@ -683,60 +731,40 @@ mkcp         [ IP ][ UDP ][        mKCP        ][ Payload ]
 hysteria     [ IP ][ UDP ][ QUIC, TLS built in ][ Payload ]
 ```
 
-The manual groups the settings into three layers:
-
-| Layer              | Fields                                                  | Jerry sets                                                                |
-| ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Transport method   | `method`, plus the settings object of the chosen method | nothing written. The default `raw` applies: plain TCP with nothing added  |
-| Transport security | `security`, plus the settings object of the chosen kind | `reality`                                                                 |
-| Extra settings     | `finalmask`, `sockopt`                                  | both empty                                                                |
-
-```jsonc
-{
-  // Not valid JSON: the numbers are for reference only.
-1.5       "streamSettings": {
-// 1.5.1    method: not written, the default raw applies
-// 1.5.2    rawSettings: not written, both of its fields are at their defaults
-1.5.3       "security": "reality",
-1.5.4       "realitySettings": { "<12 fields, see 1.5.4>" },
-1.5.5       "finalmask": {},
-1.5.6       "sockopt": { "tcpcongestion": "bbr" }
-          }
-}
-```
-
-Fields with no frame below: the settings objects of the methods and of the security option Jerry does not use (`xhttpSettings`, `xdriveSettings`, `kcpSettings`, `grpcSettings`, `wsSettings`, `httpupgradeSettings`, `hysteriaSettings`, `masqueSettings`, `tlsSettings`). Xray only reads the object that matches the chosen value.
-
-*FYI:*
-If you wanna cook a CDN fronted config, look into xhttp.
-
-##### 1.5.1 `method`
-
-> `method`: not written (default `raw`)
-
-The transport method: what carries the bytes of the link between the two nodes. Exactly one is chosen, and both ends have to choose the same one.
-
 **Choice and Rationale**
-Jerry does not write `method`. The default is `raw`, which is plain TCP with nothing added, and that is what Jerry wants.
+`method`: not written
 
-- **Why `raw`:** the client connects straight to the server, with nothing in between. The main use case beyond `raw` is multi node designs. REALITY and Vision both work over `raw`.
-- **The client's link** still names the method.
+The default is `raw`. With RAW, Xray sends the data wrapped by the proxy protocol directly over a TCP connection, without an additional transport layer.
 
-> TODO: check whether the client's link has to say `tcp` or `raw` for the client application to accept it.
+Jerry's topology is a direct connection: the client connects to the server with no node between them. The other transport methods mainly serve topologies in which an intermediary, such as a CDN or a reverse proxy, forwards the traffic.
+
+The client URI specifies the transport method in its `type` parameter, which Jerry sets to `tcp` (see below).
+
+**⁉️Server Omitted, Client Written:**
+
+On the server, the inbound omits `method`, so the default, `raw`, applies. In the client URI however, the corresponding `type` parameter is written explicitly, and its value is `tcp`, the former name of `raw`.
+
+The RAW transport was formerly called TCP. The manual [renamed it](https://xtls.github.io/en/config/transports/raw.html) because the original name was ambiguous(I dk. I suppose. Ask RPRX). In a config, Xray still [accepts `tcp`](https://github.com/XTLS/Xray-core/blob/main/infra/conf/transport_internet.go) as an alias of `raw`. The [share link standard](https://github.com/XTLS/Xray-core/discussions/716) was not renamed, so in a URI the value is still `tcp`. A client application reads `type=tcp` from the URI and may write `tcp` into its own Xray config, which Xray accepts.
+
+Client applications differ beyond the standard. For example, v2rayN also accepts `type=raw`, and both v2rayN and v2rayNG fall back to this transport method when `type` is missing. That is each application's own behavior, not part of the standard.
+
+**❗For the URI:**
+> Jerry always writes `type=tcp` in the client URI. It is the value the share link standard defines, so the URI does not depend on any application's fallback.
 
 *FYI:*
 
 The manual lists nine methods:
 
-| Group                            | Methods                                     | When it is used                                                                                      |
-| -------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| TCP, nothing added               | `raw`                                       | The two nodes talk to each other directly.                                                           |
-| TCP, dressed as HTTP             | `xhttp`, `websocket`, `httpupgrade`, `grpc` | Something in the middle, such as a CDN or a reverse proxy, only passes HTTP.                         |
-| UDP, with its own delivery logic | `mkcp`, `hysteria`                          | Speed on a poor line, at the cost of standing out.                                                   |
-| Tied to one protocol             | `masque`                                    | Carries the MASQUE protocol only, so it cannot be used with VLESS.                                   |
-| New, no manual page yet          | `xdrive`                                    | VLESS only, and VLESS Encryption has to be on. Its `security` can be `none` or `tls`, so no REALITY. |
+| Group                       | Methods                                     | Typical use |
+| --------------------------- | ------------------------------------------- | ----------- |
+| Direct, no additional layer | `raw`                                       | A direct connection between the two peers. |
+| HTTP-based                  | `xhttp`, `grpc`, `websocket`, `httpupgrade` | An intermediary, such as a CDN or a reverse proxy, forwards the traffic as HTTP. |
+| UDP-based                   | `mkcp`, `hysteria`                          | mKCP simulates TCP over UDP and trades bandwidth for lower latency. Hysteria is the QUIC transport of Hysteria2. |
+| Bound to one protocol       | `masque`                                    | Available only with the `masque` protocol, so not with VLESS. |
+| No manual page yet          | `xdrive`                                    | VLESS only, and VLESS Encryption is required. `security` can be `none` or `tls`, so no REALITY. |
 
-*Note:* `raw` used to be called `tcp`, and Xray still accepts the old name.
+**⚠️Note❗:**
+> For a CDN-fronted configuration, consider `xhttp`. The manual's [WebSocket](https://xtls.github.io/en/config/transports/websocket.html) and [HTTPUpgrade](https://xtls.github.io/en/config/transports/httpupgrade.html) pages both recommend switching to XHTTP, because those two methods show recognizable traffic characteristics such as "ALPN is http/1.1".
 
 ##### 1.5.2 `rawSettings`
 

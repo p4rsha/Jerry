@@ -2,7 +2,7 @@
 
 # inbound
 
-PORT : int = 443
+PORT: int = 443
 PROTOCOL: str = 'vless'
 FLOW: str = 'xtls-rprx-vision'
 
@@ -29,6 +29,7 @@ FLOW: str = 'xtls-rprx-vision'
 # Client Side Only Declared Values
 
 # inbound
+TYPE: str = 'tcp'
 
 
 # outbound

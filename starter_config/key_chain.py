@@ -6,6 +6,11 @@ from enum import StrEnum
 
 # Pattern -> kc.Section.OPTION
 
+# ###### URI Only  ######
+
+class URI(StrEnum):
+    TYPE = "type"
+
 # ###### Basic Objects ######
 
 class Outer(StrEnum):
@@ -41,8 +46,6 @@ class User(StrEnum):
 
 # 1.5 and 2.1.5 "streamSettings". Same object on an inbound and on an outbound.
 class StreamSettings(StrEnum):
-    METHOD = "method"                      # 1.5.1  B?
-    RAW_SETTINGS = "rawSettings"           # 1.5.2  B?
     SECURITY = "security"                  # 1.5.3
     REALITY_SETTINGS = "realitySettings"   # 1.5.4
     FINALMASK = "finalmask"                # 1.5.5  B?
@@ -158,4 +161,5 @@ class RoutingRule(StrEnum):
 
 class Unusded(StrEnum):
     LISTEN = "listen"                    # 1.1
-
+    METHOD = "method"                      # 1.5.1
+    RAW_SETTINGS = "rawSettings"           # 1.5.2

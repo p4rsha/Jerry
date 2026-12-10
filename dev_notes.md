@@ -15,6 +15,8 @@
 
 ### uri_cooker
 
+1. THE CLIENT NEEDS type = tcp!
+
 ### research
 
 Questions that reading can answer, to make sure a ruling is solid.
