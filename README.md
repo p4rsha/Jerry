@@ -793,14 +793,25 @@ Jerry keeps both fields at their default values, so the object is omitted.
 
 > `security`: `reality`
 
-The transport security: the mechanism that protects the connection between the two peers during transport. A connection uses one option, and **both peers must be configured with the same one.**
+The transport security: the mechanism that protects the connection between the two peers during transport. A connection uses one option, and **both peers must be configured with the same one.** Alternatively, you can set this to none and rely on VLESS Shell encryption, tho I would not recommend it.
 
 **Choice and Rationale**
 `security`: `reality`
 
-REALITY is a modified form of TLS that uses the appearance and handshake characteristics of a target site as camouflage. From the outside, the traffic is consistent with ordinary web browsing. Traffic that fails REALITY authentication, such as a probe, is forwarded directly to the target site (`target`, 1.5.4.2). The server needs neither a domain name nor a TLS certificate of its own. The fields are covered in `realitySettings` (1.5.4).
+Standard TLS would also protect the connection: it provides an encrypted tunnel in which the VLESS payload travels. REALITY has three OP advantages over TLS in a direct topology:
 
-The client URI carries the same choice in its `security` parameter. Jerry writes `security=reality`; if the parameter is omitted, the share link standard defaults it to `none`.
+1. **No domain name and no certificate headache:** standard TLS requires a domain name and a certificate issued for it. REALITY requires neither.
+2. **Built-in resistance to active probing:** traffic that fails REALITY authentication, such as a probe sent by a censor, is forwarded directly to a genuine site, so the probe receives that site's real response. With standard TLS, the operator (AKA your unpaid ass) has to build and maintain a decoy website to get the same protection.
+3. **Blending in with popular traffic:** REALITY lets you cosplay as a カメレオン; the handshake presents the server name and handshake characteristics of the target site. **IF the target (I call it decoy) is a widely used website, the connection resembles the large volume of ordinary traffic to that site.** A standard TLS server presents its own domain name and certificate, which few clients other than you connect to, so it stands out more.
+
+Traffic analysis of packet sizes and timing is outside the scope of REALITY. The Vision flow control (1.4.2) deals with it.
+
+The fields are covered in `realitySettings` (1.5.4).
+
+The client URI carries the same choice in its `security` parameter. Jerry writes `security=reality`.
+
+**⚠️WARNING💀:**
+> If the `security` parameter is omitted from the URI, the share link standard defaults it to `none` (section 4.3.1, copy dated 2026-10-23). The client would then not use REALITY, its configuration would not match the server's, and the connection would fail.
 
 *FYI:*
 
@@ -812,6 +823,16 @@ The client URI carries the same choice in its `security` parameter. Jerry writes
 
 *Note:*
 > With `security` set to `none`, VLESS can connect only to private network addresses, unless VLESS Encryption (1.4.3) is enabled. VLESS Encryption protects the payload, but the manual cautions that the ability to communicate securely over the public Internet does not imply the ability to circumvent censorship.
+
+*ALSO FYI:*
+DPI generally works in two ways:
+
+1. **Inspection of cleartext fields:** it reads what is not encrypted, such as the server name (SNI) in a TLS handshake, and compares it with a block list or an allow list.
+2. **Traffic analysis:** it observes packet sizes and timing, and infers the type of traffic from them.
+
+A censor can follow up with **active probing**: it connects to a suspicious IP address itself and examines the response.
+
+REALITY answers way 1 and active probing. The Vision flow control (1.4.2) deals with way 2.
 
 ##### 1.5.4 `realitySettings`
 
