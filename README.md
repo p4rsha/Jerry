@@ -691,12 +691,12 @@ Given Jerry's choices , the config has the following structure:
 {
   // Not valid JSON: the numbers are for reference only.
 1.5       "streamSettings": {
-// 1.5.1    method: not written, the default raw applies
-// 1.5.2    rawSettings: not written, both of its fields are at their defaults
-1.5.3       "security": "reality",
-1.5.4       "realitySettings": { "<12 fields, see 1.5.4>" },
-1.5.5       "finalmask": {},
-1.5.6       "sockopt": { "tcpcongestion": "bbr" }
+// 1.5.1     method: not written, the default raw applies
+// 1.5.2     rawSettings: not written, both of its fields are at their defaults
+1.5.3        "security": "reality",
+1.5.4        "realitySettings": { "<12 fields, see 1.5.4>" },
+// 1.5.5     "finalmask": not written 
+1.5.6        "sockopt": { "tcpcongestion": "bbr" }
           }
 }
 ```
@@ -1255,7 +1255,7 @@ The `udp` masks and `quicParams` do not apply: RAW runs over TCP, and `quicParam
 
 ##### 1.5.6 `sockopt`
 
-> `sockopt`: `{ "tcpcongestion": "bbr" }`. One option is set. Every other socket option keeps the kernel's default.
+> `sockopt`: `{ "tcpcongestion": "bbr" }`
 
 Xray's interface to the kernel's socket options. A socket option is a setting on one socket. An application cannot change a socket directly, so it asks the kernel to do it.
 
@@ -1306,17 +1306,22 @@ Every field, by kind:
 |                        | `acceptProxyProtocol`  | The inbound expects a PROXY protocol header from a proxy in front.          |
 |                        | `trustedXForwardedFor` | Which `X-Forwarded-For` senders may override the client's address.          |
 
-**Jerry sets:** `tcpcongestion` to `bbr`, and nothing else.
+**Choice and Rationale**
+`sockopt`: `{ "tcpcongestion": "bbr" }`
 
-- **Why `bbr`:** the congestion control algorithm decides how fast the server sends. The system default is normally `cubic`, which treats every lost packet as a sign that the line is full and slows down. A VPN server is usually reached over a long international path, where packets are also lost for other reasons. `bbr` paces by the delivery rate it measures, so it holds its speed better on such a path. The manual recommends it.
-- **Why as a socket option:** it changes Xray's own sockets only. Nothing else on the server is touched.
+One field is written, `tcpcongestion`, with the value `bbr`. The other fields are not written, so each keeps its default.
+
+- **Why `bbr`:** the congestion control algorithm determines how fast the server sends. The usual system default on Linux is `cubic`, a loss-based algorithm: it interprets packet loss as congestion and reduces its sending rate. A proxy server is typically reached over a long international path, on which packets are also lost for other reasons. `bbr` sets its rate from the bandwidth and round-trip time it measures, so it keeps its rate better on such a path. The manual marks `bbr` as recommended.
+- **Why as a socket option:** it applies to Xray's own sockets on this inbound. The system-wide default (`sysctl net.ipv4.tcp_congestion_control`) is left unchanged.
 - **Why on the inbound:** for a download the server is the sender, and it sends to the client over the inbound's connections.
 
-TODO (build day): test on a fresh Debian and a fresh Ubuntu. Xray starts with the option set, a live connection shows `bbr`, and find out what Xray does on a server where `bbr` is not available.
+*Note:*
+> `tcpcongestion` is supported on Linux only. If the kernel cannot provide `bbr`, Xray logs the failed call at the info level and continues with the system default.
 
-TODO: the keep-alive and timeout fields (`tcpKeepAliveInterval`, `tcpKeepAliveIdle`, `tcpUserTimeout`) belong to the open timeouts question.
+*FYI:*
 
-*FYI:* `sockopt` exists on outbounds too. For Freedom it is the only part of `streamSettings` that applies, and Jerry uses `domainStrategy` there (see 2).
+- **On outbounds:** `sockopt` exists on outbounds too. On Freedom it is the only part of `streamSettings` that applies, and Jerry uses `domainStrategy` there (2.1.5.1).
+- **The same call through `customSockopt`:** the manual's example for `customSockopt` (level `6`, option `13`, value `bbr`) is equivalent to `"tcpcongestion": "bbr"`.
 
 #### 1.6 `tag`
 
