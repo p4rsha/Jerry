@@ -876,8 +876,8 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 // 1.5.4.3      xver: not written, the default 0 applies,
 1.5.4.4         "serverNames": ["<DECOY DOMAIN>"],
 1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private key>",
-1.5.4.6         "minClientVer": "",
-1.5.4.7         "maxClientVer": "",
+// 1.5.4.6      minClientVer: not written, the default "" applies,
+// 1.5.4.7      maxClientVer: not written, the default "" applies,
 1.5.4.8         "maxTimeDiff": 0,
 1.5.4.9         "shortIds": ["<GENERATED: openssl rand -hex 8>"],
 1.5.4.10        "mldsa65Seed": "",
@@ -1029,7 +1029,7 @@ Neither difference is a documented detection method. Whether a censor uses eithe
 
 > `privateKey`: `<GENERATED: xray x25519, the private key>`
 
-The server's pinned X25519 private key. The matching public key is given to the client(s) in advance. With this key pair, the server authenticates the client and the client authenticates the server, removing the need for the server to have a certificate of its own.No more ACME, no more domain shenanigans, no more self-signed certificate to install into every device's trust store. ◝(ᵔᗜᵔ)◜ life is good.
+The server's pinned X25519 private key. The matching public key is given to the client(s) in advance. With this key pair, the server authenticates the client and the client authenticates the server, removing the need for the server to have a certificate of its own. No more ACME, no more domain shenanigans, no more self-signed certificate to install into every device's trust store. ◝(ᵔᗜᵔ)◜ life is good.
 
 How (I think) the key is used:
 
@@ -1074,18 +1074,29 @@ A party that holds public key, together with an accepted server name and a short
 
 ###### 1.5.4.6 `minClientVer` and 1.5.4.7 `maxClientVer`
 
-> `minClientVer`: `""`. `maxClientVer`: `""`.
+> `minClientVer`: not written (default `""`, no lower limit)
+> `maxClientVer`: not written (default `""`, no upper limit)
 
-The lowest and the highest Xray version a client may run. The version the client sends over in session_id token, has to be inside this range. The client's version travels inside the hidden token in its hello. A client outside the range fails REALITY's check, even though its token unlocked.
+The lowest and the highest Xray version that the server accepts from a client. Both fields are optional. The client writes the version of its Xray core into the first three bytes of the token in the session ID, and the server compares that version with the range after it has opened the token. Both limits are inclusive.
 
-**Jerry sets:** both empty, the default, which means no limit.
+A client whose version is outside the range is not accepted, although its token was valid. Its connection is forwarded to the `target`, like any other connection that fails REALITY's checks.
 
-- **Why:** the limits exist to push many users onto a newer client. Jerry's server has one user, who controls both ends.
+**Choice and Rationale**
+`minClientVer`: not written
+`maxClientVer`: not written
+
+The defaults apply: no limit on either side. A version range serves an operator who must keep clients they do not control off an outdated version. Jerry's server has one user, who controls both ends and can keep the client current.
+
+*Note:*
+> The default of `minClientVer` has changed before. Xray v26.7.11 and v26.7.28 applied a lower limit of `26.3.27` when the field was not written. Since v26.9.30 at the latest, that default is disabled, and an unwritten field means no lower limit (checked: v26.9.30 and v26.11.9). On a server that runs one of the July releases, a client older than v26.3.27 is forwarded to the `target`.
 
 *FYI:*
 
-- **Format:** `x.y.z`, for example `25.8.3`.
-- **Leaving one of them empty** removes that side of the limit.
+- **Format:** `x.y.z`, for example `26.3.27`. Each of the three numbers must be below 256.
+- **One limit only:** the two fields are independent. Writing one of them limits that side only.
+- **Why a lower limit can matter:** the client's Xray version determines which browser fingerprints it can imitate, so an outdated client imitates an outdated browser. Xray's source carries a warning, currently disabled, that changing `minClientVer` "will increase the likelihood of your server's IP being blocked by the GFW". Keeping the client application current serves the same purpose without a limit.
+
+#V2_Note: Hmm. For part A of the stack ... perhaps some tech with updating notifications on the server / client versions could exist? Might be too far fetched tho , cuz version update might change config like it happened on mux ... perhaps , if the project has users, Jerry can send notifications + update the config as well. Ultra fancy thing tho.
 
 ###### 1.5.4.8 `maxTimeDiff`
 

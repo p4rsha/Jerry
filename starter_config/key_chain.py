@@ -64,9 +64,7 @@ class RealitySettings(StrEnum):
 
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
     PRIVATE_KEY = "privateKey"                         # 1.5.4.5
-    MIN_CLIENT_VER = "minClientVer"                    # 1.5.4.6   B?
-    MAX_CLIENT_VER = "maxClientVer"                    # 1.5.4.7   B?
-    MAX_TIME_DIFF = "maxTimeDiff"                      # 1.5.4.8   B?
+
     SHORT_IDS = "shortIds"                             # 1.5.4.9
     MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  B?
     LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11  B?
@@ -162,3 +160,7 @@ class Unusded(StrEnum):
     TYPE = "type"                                  # 1.5.2.2.1 
     SHOW = "show"                                  # 1.5.4.1
     XVER = "xver"                                  # 1.5.4.3
+    MIN_CLIENT_VER = "minClientVer"                # 1.5.4.6   
+    MAX_CLIENT_VER = "maxClientVer"                # 1.5.4.7   
+    MAX_TIME_DIFF = "maxTimeDiff"                  # 1.5.4.8   
+    
