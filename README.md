@@ -840,7 +840,7 @@ Manual: [REALITY](https://xtls.github.io/en/config/transports/reality.html)
 
 The settings that belong to the `reality` security. REALITY is a modified TLS: the server answers the client's hello the way a real website, the `target`, would answer it, so the link looks like a visit to that site.
 
-The server checks every incoming connection. One that passes every check is treated as a real client. One that fails any of them is forwarded to the `target`, so the visitor gets the real website. Here a rough flow:
+The server checks every incoming connection. One that passes every check is treated as a real client. One that fails any of them is forwarded to the `target`, so the visitor gets the real website. Here is a rough flow:
 
 ```text
 1. The client sends its hello
@@ -871,7 +871,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 {
   // Not valid JSON: the numbers are for reference only.
 1.5.4         "realitySettings": {
-1.5.4.1         "show": false,
+1.5.4.1         // "show": false,
 1.5.4.2         "target": "<DECOY DOMAIN>:443",
 1.5.4.3         "xver": 0,
 1.5.4.4         "serverNames": ["<DECOY DOMAIN>"],
@@ -889,11 +889,17 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 
 ###### 1.5.4.1 `show`
 
-> `show`: `false`.
+> `show`: not written , defaults to false.
 
 A debug switch. When it is on, the server writes a line about every incoming connection to its log: who connected, and whether the connection passed REALITY's checks.
 
-**Jerry sets:** `false`, the default. The output is only useful for studying who is knocking on the server, and it records visitors' addresses.
+**Choice and Rationale**
+Left empty, defaults to `false`
+
+The output is only useful for studying who is knocking on the server, and it records visitors' addresses.
+
+*Tip:*
+> If you curious if big brother is probing, set this to on and inspect the logs.
 
 *FYI:*
 

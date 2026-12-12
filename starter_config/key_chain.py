@@ -58,7 +58,6 @@ class StreamSettings(StrEnum):
 
 # 1.5.4 "realitySettings"
 class RealitySettings(StrEnum):
-    SHOW = "show"                                      # 1.5.4.1   B?
     TARGET = "target"                                  # 1.5.4.2
     XVER = "xver"                                      # 1.5.4.3   B?
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
@@ -158,4 +157,5 @@ class Unusded(StrEnum):
     RAW_SETTINGS = "rawSettings"                   # 1.5.2
     ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"  # 1.5.2.1
     HEADER = "header"                              # 1.5.2.2  
-    TYPE = "type"                                  # 1.5.2.2.1  
+    TYPE = "type"                                  # 1.5.2.2.1 
+    SHOW = "show"                                  # 1.5.4.1
