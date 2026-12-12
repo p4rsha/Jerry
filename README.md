@@ -887,8 +887,6 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 }
 ```
 
-> TODO: decide how the decoy for `target` is chosen.
-
 ###### 1.5.4.1 `show`
 
 > `show`: `false`.
