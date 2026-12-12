@@ -1053,7 +1053,7 @@ The command prints three lines. Jerry yoinks two of them:
 | `Password (PublicKey)` | the client, as the `pbk` parameter of the URI   |
 
 *Note:*
-> Jerry uses the older alias `pbk` for URI compatibility.
+> `pbk` is the URI standard's own name for this value. The rename to `password` happened only in the client's config file.
 
 The third line, `Hash32`, is the BLAKE3 hash of the public key.
 
