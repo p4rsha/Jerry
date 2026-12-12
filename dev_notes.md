@@ -6,6 +6,8 @@
 
 1. The IP address of the server
 2. The decoy website -- Make sure a big fat warning on the target input thing is displayed regarding the ASN point.
+3. Jerry must take the name from the decoy website user input, and also place it in names form the server. The URI part, is taken care of from the target earlier.
+
 
 ### generate_values
 

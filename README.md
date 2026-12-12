@@ -929,9 +929,9 @@ The domain is a user input. Jerry appends the port `443`, the standard HTTPS por
 
 Warning 1:
 
-> The manual's best practice is a site in the same network (ASN) as the server, so that the server name and the server's IP address plausibly belong together.
+> The manual's best practice is a site in the same network [Autonomous System Number](https://www.cloudflare.com/learning/network-layer/what-is-an-autonomous-system/) as the server, so that the server name and the server's IP address plausibly belong together.
 
-You can look up the Autonomous System Number (ASN) associated with an IP address using [RIPEstat](https://stat.ripe.net/).
+You can look up the ASN associated with an IP address using [RIPEstat](https://stat.ripe.net/).
 
 Warning 2:
 
@@ -962,7 +962,7 @@ Whether the server sends a PROXY protocol header to the `target` when it forward
 **Choice and Rationale**
 `xver`: not written
 
-The default, `0`, applies: no PROXY protocol header is sent. The header is only useful for a target that expects it, which in practice means a site under the your own control that is configured to read it. Jerry's decoy is a third-party website, and an unexpected header at the start of the connection would break the forwarded connection.
+The default, `0`, applies: no PROXY protocol header is sent. The header is only useful for a target that expects it, which in practice means a site under your own control that is configured to read it. Jerry's decoy is a third-party website, and an unexpected header at the start of the connection would break the forwarded connection.
 
 *FYI:*
 
@@ -977,28 +977,53 @@ The default, `0`, applies: no PROXY protocol header is sent. The header is only 
 
 ###### 1.5.4.4 `serverNames`
 
-> `serverNames`: `["<DECOY DOMAIN>"]`, one name.
+> `serverNames`: `["<DECOY DOMAIN>"]`
 
-The list of server names (SNI values) the server accepts. It is required. A client has to send a hello whose server name is on this list, or it fails REALITY's check.
+The list of server names (SNI values) that the server accepts from clients. The field is required. A client must send a hello whose server name is on this list; otherwise the connection fails REALITY's checks.
 
 How the check works:
 
-1. A website's certificate can list several names, called its **SAN (Subject Alternative Name) list**. Any of them is a name the real site would accept, which is why this field is a list.
-2. REALITY checks the name before anything else. It is an earlier gate than the token: it runs before the server reads the 32 bytes of the session ID.
-3. A hello whose server name is not on the list fails on the spot. The connection is forwarded to the `target`, and the token is never looked at.
+1. A website's certificate can list several names, its Subject Alternative Name (SAN) list. Each of them is a name the genuine site accepts, which is why this field is a list.
+2. The server checks the name before it reads the token in the session ID.
+3. A hello whose server name is not on the list fails at that point. The connection is forwarded to the `target`, and the token is not examined.
 
-The client sends one name, and it has to equal an entry on the list exactly.
+The client sends one name, and it must match an entry on the list exactly.
 
-**Jerry sets:** one name, the decoy's own domain, the same one used in `target`.
+**Choice and Rationale:**
+> `serverNames`: `["<DECOY DOMAIN>"]`
 
-- **Why one name:** the list is never visible from outside. It only decides which names Jerry's own client may use, and that client uses one.
-- **The client's link** carries this name. It is what the client puts in its hello as the server name.
+The same user input as in `target` (1.5.4.2), without the port, is written here automatically by Jerry.
+
+- **Why a single name:** the list is not transmitted, so it is not visible from outside. It only determines which names Jerry's own client may use, and that client uses one.
+- **The client URI** carries this name in its `sni` parameter, and the client application sends it as the server name in its hello. Jerry always writes `sni`: if it is omitted, the share link standard falls back to the server's address, which for Jerry is an IP address, and the connection would then fail the name check.
 
 *FYI:*
 
-- **Which names are valid:** the names on the target's certificate.
+- **Valid names:** the manual says the list usually stays consistent with `target`. Valid values are the names the target accepts, typically the SAN values on its certificate.
 - **No wildcards:** `*` is not supported.
-- **An empty string in the list:** the server then also accepts a hello that carries no server name at all, and the client sets its server name to an IP address. The target has to be a site that does not reject such a hello. I recommend not using this, because majority of web traffic does ship with an SNI, so including one should help your traffic blend in easier.
+- **An empty string in the list:** the server then also accepts a hello without a server name, and the client sets its `serverName` to any valid IP address as a placeholder. The target must be a site that does not reject such a hello. Jerry does not use this.
+
+**⚠️Note❗:**
+> most web traffic carries an SNI, so a hello without one blends in less.
+
+*FYI, the server name as a fingerprint:*
+
+TLS prescribes no pattern of server names for a site: each hello carries the single name the client wants to reach. Two TLS mechanisms do change what a browser's hello to a site looks like, and both bear on the choice of decoy.
+
+**Encrypted Client Hello (ECH, [RFC 9849](https://rfc-editor.org/rfc/rfc9849.html)):** a site can publish an ECH configuration in its DNS `HTTPS` record ([RFC 9848](https://rfc-editor.org/rfc/rfc9848.html)). A client that supports ECH then encrypts the real server name and places the configuration's `public_name` in the visible server name. Cloudflare, for example, enables ECH by default on its Free plan, and all of its ECH sites share the visible name `cloudflare-ech.com` ([Cloudflare docs](https://developers.cloudflare.com/ssl/edge-certificates/ech)).
+
+**⚠️Note❗:**
+> REALITY's client sends the decoy's name in cleartext. If the decoy publishes an ECH configuration, **ECH-capable browsers no longer show that name, so a hello that shows it belongs to a smaller group of clients.**
+
+A decoy without ECH avoids this (one more reason for the CDN warning in 1.5.4.2). To check a domain: `dig +short HTTPS <DECOY DOMAIN>`; an `ech=` parameter in the answer means the site publishes an ECH configuration.
+
+**Session resumption ([RFC 8446](https://rfc-editor.org/rfc/rfc8446.html), section 2.2):**
+
+After a full handshake, a TLS 1.3 server can issue the client a PSK identity (a session ticket). In a later handshake the client offers it in the `pre_shared_key` extension of its hello. The server name stays the same; the hello gains an extension.
+
+Xray's REALITY client sets `SessionTicketsDisabled: true` ([`reality.go`](https://github.com/XTLS/Xray-core/blob/main/transport/internet/reality/reality.go)), which disables session tickets and resumption, so its hellos do not offer a ticket, as on a first visit.
+
+Neither difference is a documented detection method. Whether a censor uses either has not been verified.
 
 ###### 1.5.4.5 `privateKey`
 
