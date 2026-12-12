@@ -878,7 +878,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private key>",
 // 1.5.4.6      minClientVer: not written, the default "" applies,
 // 1.5.4.7      maxClientVer: not written, the default "" applies,
-1.5.4.8         "maxTimeDiff": 0,
+// 1.5.4.8      maxTimeDiff: not written, the default 0 applies,,
 1.5.4.9         "shortIds": ["<GENERATED: openssl rand -hex 8>"],
 1.5.4.10        "mldsa65Seed": "",
 1.5.4.11        "limitFallbackUpload": { "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 },
@@ -1100,17 +1100,23 @@ The defaults apply: no limit on either side. A version range serves an operator 
 
 ###### 1.5.4.8 `maxTimeDiff`
 
-> `maxTimeDiff`: `0`.
+> `maxTimeDiff`: not written (default `0`, no check)
 
-The largest allowed gap, in milliseconds, between the client's clock and the server's. The client writes the current time into the hidden token in its hello. The server compares it with its own clock, and a client whose time is off by more than this value fails REALITY's check.
+The largest accepted difference, in milliseconds, between the client's clock and the server's. The field is optional. The client writes the current Unix time into the token in the session ID, and the server compares it with its own clock after it has opened the token. A difference in either direction counts.
 
-**Jerry sets:** `0`, the default, which turns the check off.
+A client whose time differs by more than the limit is not accepted, although its token was valid. Its connection is forwarded to the `target`.
 
-- **Why:** the check adds little. It would reject an old hello that someone recorded and sent again, but a replayed hello cannot complete the handshake anyway. And it has a real cost: a device whose clock is wrong gets locked out, with nothing to tell the user why.
+**Choice and Rationale**
+`maxTimeDiff`: not written
+
+The default, `0`, applies: the server does not compare the times.
+
+- **What a limit provides:** it bounds how long a recorded hello stays acceptable. A hello that is captured and sent again after the limit has passed is forwarded to the `target`.
+- **Why Jerry does not set one:** a party that replays a hello cannot complete the handshake, because it does not hold the client's ephemeral private key. Against that limited gain stands a real cost: a device whose clock is wrong is refused, and the user sees only a connection that fails.
 
 *FYI:*
 
-- **Unit:** milliseconds.
+- **Units:** the limit is given in milliseconds, while the time in the token has a resolution of one second. A limit must leave room for clock error and network delay.
 
 ###### 1.5.4.9 `shortIds`
 
