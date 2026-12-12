@@ -22,7 +22,7 @@
 ### uri_cooker
 
 1. THE CLIENT NEEDS type = tcp!
-2. 
+2. The URI needs `sni=<decoy domain>`, always written. Without it the client falls back to the server's IP address and fails the name check.
 
 ### research
 
