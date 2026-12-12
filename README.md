@@ -875,7 +875,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 1.5.4.2         "target": "<DECOY DOMAIN>:443",
 // 1.5.4.3      xver: not written, the default 0 applies,
 1.5.4.4         "serverNames": ["<DECOY DOMAIN>"],
-1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private half>",
+1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private key>",
 1.5.4.6         "minClientVer": "",
 1.5.4.7         "maxClientVer": "",
 1.5.4.8         "maxTimeDiff": 0,
@@ -1027,27 +1027,50 @@ Neither difference is a documented detection method. Whether a censor uses eithe
 
 ###### 1.5.4.5 `privateKey`
 
-> `privateKey`: `<GENERATED: xray x25519, the private half>`.
+> `privateKey`: `<GENERATED: xray x25519, the private key>`
 
-The server's pinned (permanent) X25519 private key. Reality combines this with x25519 public key read from the client TLS hello to arrive at the secret for reading the session_id token.
+The server's pinned X25519 private key. The matching public key is given to the client(s) in advance. With this key pair, the server authenticates the client and the client authenticates the server, removing the need for the server to have a certificate of its own.No more ACME, no more domain shenanigans, no more self-signed certificate to install into every device's trust store. ◝(ᵔᗜᵔ)◜ life is good.
 
-It follows the same pattern as SSH, where the client keeps the server's public key ahead of time. The pattern is the same, but the key is not: an SSH host key signs, while this one is only ever used for the key exchange.
+How (I think) the key is used:
 
-The private half is held by the server, the public half is handed to the client's config. The pinning is why REALITY needs no certificate from a certificate authority.
+1. The client's TLS hello carries an ephemeral X25519 public key, its key share. REALITY reuses it, so the hello needs no extra field.
+2. Each side performs an X25519 key exchange (ECDH): the client with its ephemeral private key and the server's public key, the server with `privateKey` and the client's ephemeral public key. Both obtain the same shared secret.
+3. Both sides derive an authentication key from the shared secret with HKDF-SHA256.
+4. The authentication key has two uses. The client seals the token in the session ID with it (AES-GCM) and the server opens it, which authenticates the client. The server places an HMAC, keyed with it, in the temporary certificate and the client verifies it, which authenticates the server.
 
-**Jerry sets:** a key pair generated on the server with `xray x25519`.
+An observer or an impostor server lacks `privateKey` and cannot derive the authentication key. It can neither open the token nor produce a temporary certificate that the client accepts.
 
-- **How it is used:** the client already holds the public half, so it can combine it with a fresh key of its own before sending anything. The server combines the client's fresh key with this private key and arrives at the same secret.
-- **What the secret does:** two jobs. It unlocks the token hidden in the client's hello, which is how the server recognizes its client. And it stamps the temporary certificate the server sends back, which is how the client recognizes its server.
-- **Keep the link private:** anyone who holds the public half can pass this check.
+**Choice and Rationale**
+`privateKey`: `<GENERATED: xray x25519, the private key>`
 
-*💀💀💀WARNING💀💀💀:*
+Jerry generates one key pair for each server with `xray x25519`. The value is a secret that must be unique to the server, so it is generated, not declared.
+
+The command prints three lines. Jerry yoinks two of them:
+
+| Output line            | Goes to                                         |
+| ---------------------- | ----------------------------------------------- |
+| `PrivateKey`           | this field, on the server only                  |
+| `Password (PublicKey)` | the client, as the `pbk` parameter of the URI   |
+
+*Note:*
+> Jerry uses the older alias `pbk` for URI compatibility.
+
+The third line, `Hash32`, is the BLAKE3 hash of the public key.
+
+**⚠️Note❗:**
+> **The public key is not public❗**
+
+A party that holds public key, together with an accepted server name and a short ID (the URI carries all three), can complete REALITY's authentication, which also reveals that the server runs REALITY. The URI is a credential.
+
+**💀💀💀❗WARNING❗💀💀💀:**
 > The pinned key pair, shifts the burden of OPSEC to YOU. Don't share around your client config willy nilly. Don't use online URI or QR code parsers!
 
 *FYI:*
 
-- **The public half can be rebuilt** from the private one with `xray x25519 -i <private key>`.
-- **On the client's side** the public half is called `password`. It used to be called `publicKey`, and was renamed because it must not be made public.
+- **Key pinning:** configuring the client with the server's public key in advance is the arrangement SSH uses for host keys. The use differs: an SSH host key signs the key exchange, while this key takes part in the key exchange and signs nothing.
+- **Name on the client:** the client-side field is `password`. It was formerly named `publicKey`; the manual says it was renamed to avoid misunderstanding, because the client holds it and it should not be published. The URI parameter was not renamed: it is still `pbk`, and the client application maps it to `password`.
+- **Recovering the public key:** `xray x25519 -i "<private key>"` prints the pair again from an existing private key.
+- **Separate from 1.4.3:** this key pair belongs to REALITY. The VLESS Encryption keys from `xray vlessenc` are a different pair.
 
 ###### 1.5.4.6 `minClientVer` and 1.5.4.7 `maxClientVer`
 

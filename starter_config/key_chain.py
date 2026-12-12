@@ -10,7 +10,8 @@ from enum import StrEnum
 
 class URI(StrEnum):
     TYPE = "type"
-    SNI = "sni"    
+    SNI = "sni"
+    PBK = "pbk"
 
 # ###### Basic Objects ######
 
