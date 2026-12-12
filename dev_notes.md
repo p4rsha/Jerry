@@ -4,14 +4,18 @@
 
 ### user_inputs
 
-1. The IP address
+1. The IP address of the server
+2. The decoy website -- Make sure a big fat warning on the target input thing is displayed regarding the ASN point.
 
 ### generate_values
 
 1. UUID ( used in server and client ).
 2. xray vlessenc for the Server and Clinet String ( choosing the x255519 pair for V1 )
+3. For the target on reality, don't forget that port needs to be appended.
 
 ### config_cooker
+
+1. 
 
 ### uri_cooker
 

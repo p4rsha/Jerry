@@ -871,7 +871,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 {
   // Not valid JSON: the numbers are for reference only.
 1.5.4         "realitySettings": {
-1.5.4.1         // "show": false,
+// 1.5.4.1      show: not written, the default false applies,
 1.5.4.2         "target": "<DECOY DOMAIN>:443",
 1.5.4.3         "xver": 0,
 1.5.4.4         "serverNames": ["<DECOY DOMAIN>"],
@@ -889,47 +889,69 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 
 ###### 1.5.4.1 `show`
 
-> `show`: not written , defaults to false.
+> `show`: not written (default `false`)
 
 A debug switch. When it is on, the server writes a line about every incoming connection to its log: who connected, and whether the connection passed REALITY's checks.
 
 **Choice and Rationale**
-Left empty, defaults to `false`
+`show`: not written
 
-The output is only useful for studying who is knocking on the server, and it records visitors' addresses.
+The default, `false`, applies. The output is only useful for studying who is knocking on the server, and it records visitors' addresses.
 
 *Tip:*
-> If you curious if big brother is probing, set this to on and inspect the logs.
+> If you are curious whether big brother is probing, set this to `true` and inspect the logs. If you do find evidence of probing, let me know, because we might be over-paranoid here.
 
 *FYI:*
 
 - **What it prints when turned on:** the visitor's address and port; the client's Xray version, clock and short ID, if its token unlocked; whether the checks passed; and for a failed one, the server name that was forwarded to `target`.
 - **Where:** the system journal, read with `journalctl -u xray`.
-- You can set this to true , if you wanna see if your node actually gets probed or not. If you do find evidence of probing , let me know, because we might be over-paranoid here.
 
 ###### 1.5.4.2 `target`
 
-> `target`: `<DECOY DOMAIN>:443`.
+> `target`: `<DECOY DOMAIN>:443`
 
-*Note on Naming:*
-> The manual calls this target, used to be called dest. I call it Decoy sometimes because I find it cleaner. Don't get it twisted.
+*❗Note on Naming:*
+> The manual calls this field `target`; its former name was `dest`. I also refer to the target site as the "decoy".
 
-The real website REALITY imitates, written as a domain and a port, for example `example.com:443`. It is required. The server uses it in two ways:
+The website that REALITY imitates, given as a domain name and a port, for example `example.com:443`. The field is required. The server uses the target in two ways:
 
-- **For a connection that fails the checks:** the connection is forwarded to the target, so the visitor gets the real site.
-- **For a connection that passes:** basically the server copies the target's homework; it asks the target how it would answer this hello, and answers its own client with the same choices.
+- **For a connection that fails authentication:** the server forwards the connection to the target, so the visitor receives the genuine site.
+- **For a connection that passes:** the server relays the client's hello to the target, observes how the target answers, and answers its own client with the same handshake parameters.
 
-**Jerry sets:** the decoy's domain, user input, with port `443`.
+**Choice and Rationale**
+`target`: `<DECOY DOMAIN>:443`
 
-- **Choosing a decoy:** the manual's best practice is a site on the same network (ASN) as the server, so that the name and the server's address plausibly belong together. A site behind a CDN is a poor choice: the server would then relay traffic to that CDN for anyone who knocks.
-- **What Jerry does about it:** nothing automatic. Jerry does not check the decoy against the server's network. It prints a warning about this choice and carries on.
-- **A free benefit:** if the target supports the post-quantum key exchange, the link between client and server uses it too.
+The domain is a user input. Jerry appends the port `443`, the standard HTTPS port. The same domain is also used in `serverNames` (1.5.4.4), and it travels to the client in the URI as the `sni` parameter. The `target` field itself stays on the server.
+
+**💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀WARNING💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀💀:**
+
+❗❗❗ **Choosing a decoy**
+
+Warning 1:
+
+> The manual's best practice is a site in the same network (ASN) as the server, so that the server name and the server's IP address plausibly belong together.
+
+You can look up the Autonomous System Number (ASN) associated with an IP address using [RIPEstat](https://stat.ripe.net/).
+
+Warning 2:
+
+> A site behind a CDN can be a poor choice: traffic that fails authentication is forwarded to the target, so the server would act as a port forwarder for that CDN and could be abused.
+
+If a CDN-hosted site is the only option, the manual suggests rate-limiting the forwarded traffic with `limitFallbackUpload` and `limitFallbackDownload` (1.5.4.11 and 1.5.4.12). It also cautions that this rate limiting is itself a fingerprint.
+
+Warning 3:
+
+> In V1, Jerry does not verify the decoy against the server's network.
+
+#V2_Note : Maybe add a checker mechanism. It works on plausibility  , so not sure how to even cook.
+
+- **Post-quantum key exchange:** if the target supports X25519MLKEM768, the REALITY client uses that algorithm for key negotiation as well, with no extra configuration.
 
 *FYI:*
 
-- **Old name:** `dest`. Both names still work.
-- **It marks the server side:** Xray treats a config that has this field as a server config. It must never appear in a client's config.
-- **Comparing candidates:** `xray tls ping <domain>` shows how a site answers, including whether it supports the post-quantum key exchange.
+- **Former name:** `dest`. Xray treats the two names (`dest` and `target`) as aliases.
+- **It marks the server side:** Xray decides whether a config is server-side or client-side by the presence of this field, so it must not appear in a client config.
+- **Comparing candidates:** `xray tls ping <domain>` shows how a site answers, including whether it supports X25519MLKEM768.
 
 ###### 1.5.4.3 `xver`
 
