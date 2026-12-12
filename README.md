@@ -1175,32 +1175,43 @@ The default applies: the server adds no additional signature.
 
 ###### 1.5.4.11 `limitFallbackUpload` and 1.5.4.12 `limitFallbackDownload`
 
-> `limitFallbackUpload`, `limitFallbackDownload`: `{ "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 }` each, the defaults. The limit is off.
+> `limitFallbackUpload`: not written (default: all values `0`, no limit)
+> `limitFallbackDownload`: not written (default: all values `0`, no limit)
 
-A speed limit for connections that fail REALITY's check and are forwarded to the decoy. There is one object per direction, and both hold the same three fields.
+A rate limit for the connections that fail REALITY's checks and are forwarded to the `target`. There is one object for each direction: upload is client to `target`, download is `target` to client. Both objects hold the same three fields, and both are optional.
 
-The problem it addresses: the server forwards every failed connection to the decoy, and it does so for anyone. **With a decoy that sits on a free CDN, other people can use the server as a relay to that CDN, on the server's bandwidth.**
+The problem the limit addresses: the server forwards every unauthenticated connection to the `target`, for anyone who connects. **If the `target` is hosted on a free CDN, third parties can use the server as a relay to that CDN, at the cost of the server's bandwidth.**
 
-**Jerry sets:** every value to `0`, in both directions. The limit stays off.
+**Choice and Rationale**
+`limitFallbackUpload`: not written
+`limitFallbackDownload`: not written
 
-| Field              | Jerry sets | Meaning                                                             |
-| ------------------ | ---------- | ------------------------------------------------------------------- |
-| `afterBytes`       | `0`        | Bytes let through at full speed before the limit starts.            |
-| `bytesPerSec`      | `0`        | The speed after that, in bytes per second. `0` turns the limit off. |
-| `burstBytesPerSec` | `0`        | The most a quiet connection can save up and then send at once.      |
+The defaults apply: `bytesPerSec` is `0` in both directions, which disables the limit.
 
-- **Why off:** with a decoy on the same network (ASN) as the server, the manual calls the limit probably unnecessary. It is meant for the case where the decoy has to be a free CDN.
-- **Why not on as a precaution:** the limit is itself a fingerprint. The manual does not recommend it, and asks panels and setup scripts that enable it to randomize the values. Jerry is such a script and never enables it, so there is nothing to randomize.
+- **Why no limit:** the manual's best practice is a `target` in the same ASN as the server (1.5.4.2), and it states that in most cases the feature is then not needed. It is meant for the case in which the `target` has to be a site on a free CDN.
+- **Why not as a precaution:** the manual states that **fallback rate limiting "is itself a fingerprint and is not recommended"**, and it asks panels and one-click scripts that set it to randomize the parameters. Jerry does not set it, so there is nothing to randomize.
 
-**Warning:** Jerry does not stop a user from choosing a decoy on a CDN. With such a decoy and the limit off, the relay problem above applies.
+The three fields of each object, for reference:
+
+| Field              | Default | Meaning                                                                                  |
+| ------------------ | ------- | ---------------------------------------------------------------------------------------- |
+| `afterBytes`       | `0`     | The number of bytes transmitted at full speed before the limit starts.                   |
+| `bytesPerSec`      | `0`     | The base rate after that, in bytes per second. `0` disables the limit.                   |
+| `burstBytesPerSec` | `0`     | The burst rate, in bytes per second. It takes effect only when it exceeds `bytesPerSec`. |
+
+**Warning:** Jerry does not verify the decoy (1.5.4.2), so it does not prevent a `target` on a CDN. With such a `target` and no limit, the relay problem above applies.
+
+#V2_Note
+> On the checker for the decoy, add another warning for CDN's perhaps.
+
+**💀💀💀❗WARNING❗💀💀💀:**
+> Don't use a CDN as the `target`. If you do, make sure you implement randomized limits so your server does not become an unpaid accelerator node!!!
 
 *FYI:*
 
-- **Scope:** the limit applies to each failed connection separately. A client that passes REALITY's check is never limited.
-- **`burstBytesPerSec`:** only has an effect when it is larger than `bytesPerSec`.
-
-*💀💀💀WARNING💀💀💀:*
-> Don't use a CDN as the `target`. If you do, make sure you implement randomized limits so your server does not become an unpaid accelerator node!!!
+- **Scope:** the limit applies to each forwarded connection separately. A client that passes REALITY's checks is not limited.
+- **Mechanism:** a token bucket. Its capacity is `burstBytesPerSec`, each transmitted byte consumes one token, and the bucket is refilled with `bytesPerSec` tokens every second.
+- **Choosing values:** according to the manual, values that are too large have little effect, and values that are too small are easy to detect.
 
 ##### 1.5.5 `finalmask`
 
