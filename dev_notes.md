@@ -42,7 +42,8 @@ In V1 -> need a work around
 V1. Need a workaround for uuid gen.
 
 
-
+- Build day: test on a fresh Debian and a fresh Ubuntu. Xray starts with `tcpcongestion: bbr` set, and a live connection shows `bbr`. Per Xray's code, a kernel without `bbr` only causes an info-level log line and the system default stays, so check the algorithm on a live connection, not only that Xray starts.
+- The keep-alive and timeout fields (`tcpKeepAliveInterval`, `tcpKeepAliveIdle`, `tcpUserTimeout`) belong to the open timeouts question.
 
 
 #### 1. Version Checker
