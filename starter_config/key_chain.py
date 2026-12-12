@@ -12,6 +12,7 @@ class URI(StrEnum):
     TYPE = "type"
     SNI = "sni"
     PBK = "pbk"
+    SID = "sid"
 
 # ###### Basic Objects ######
 
@@ -61,10 +62,8 @@ class StreamSettings(StrEnum):
 # 1.5.4 "realitySettings"
 class RealitySettings(StrEnum):
     TARGET = "target"                                  # 1.5.4.2
-
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
     PRIVATE_KEY = "privateKey"                         # 1.5.4.5
-
     SHORT_IDS = "shortIds"                             # 1.5.4.9
     MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  B?
     LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11  B?
@@ -163,4 +162,3 @@ class Unusded(StrEnum):
     MIN_CLIENT_VER = "minClientVer"                # 1.5.4.6   
     MAX_CLIENT_VER = "maxClientVer"                # 1.5.4.7   
     MAX_TIME_DIFF = "maxTimeDiff"                  # 1.5.4.8   
-    

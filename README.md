@@ -1120,20 +1120,30 @@ The default, `0`, applies: the server does not compare the times.
 
 ###### 1.5.4.9 `shortIds`
 
-> `shortIds`: `["<GENERATED: openssl rand -hex 8>"]`, one ID.
+> `shortIds`: `["<GENERATED: openssl rand -hex 8>"]`
 
-The list of short IDs the server accepts. It is required. The client writes its short ID into the hidden token in its hello, and a client whose ID is not on this list fails REALITY's check.
+The list of short IDs that the server accepts from clients. The field is required, and Xray refuses a config in which the list is empty. The client writes its short ID into the token in the session ID. After the server has opened the token, it looks the ID up in this list. A client whose ID is not on the list is not accepted, and its connection is forwarded to the `target`.
 
-**Jerry sets:** one ID of 16 random hex characters, generated on the server with `openssl rand -hex 8`. The same ID goes into the client's link.
+A short ID is 8 bytes long, written as up to 16 hexadecimal characters. According to the manual, the list "can be used to distinguish different clients".
 
-- **Why random:** so the ID cannot be guessed. This matters once there are several IDs: a client whose ID was deleted still holds the public half of the server's key pair and could try other values.
-- **Why not empty:** the list is allowed to contain an empty string, which makes the server accept a client with no short ID at all. That turns this check into one that checks nothing.
-- **Why one:** Jerry creates one client.
+**Choice and Rationale**
+`shortIds`: `["<GENERATED: openssl rand -hex 8>"]`
+
+One short ID of 16 random hexadecimal characters (8 random bytes), generated for each server.
+
+#V2_Note:
+> Jerry could offer a set-up with several users, or let users be added and removed through its CLI, cooking a URI for each one. But that turns Jerry into a panel project, and the point of Jerry is speed. Future me's problem.
+
+- **Why one short ID:** with several users, clean OPSEC means one ID for each user, so that one user can be cut off without touching the others. In V1, Jerry is for personal use: one user, one ID.
+- **Why random and full length:** a random 8-byte value cannot be guessed. This matters once a list holds several IDs: a client whose ID has been removed still holds the server's public key and could try other values.
+- **Why not the empty string:** the list may contain `""`, and the server then accepts a client without a short ID. Every holder of the public key would pass, and the check would add nothing. Jerry adds short ID for good measure.
+- **The client URI** carries the ID in its `sid` parameter, and the client application copies it into its `shortId` field. The share link standard allows an empty `sid`, which this server would not accept, so Jerry always writes the generated ID.
 
 *FYI:*
 
-- **What several IDs are for:** telling clients apart. With one ID per device, a lost device can be cut off by deleting its entry, without touching the others. It's also better OPSEC if multiple people are using the VPN.
-- **Format:** hex characters, at most 16, and an even number of them. A shorter short ID is padded with zeros up to 16.
+- **Several IDs:** with one ID for each device or person, a single client can be cut off by removing its entry, without changing the key pair or the other clients.
+- **Format:** the characters `0` to `f`, at most 16, and an even number of them. A shorter ID is padded with trailing zeroes to 8 bytes.
+- **Not visible on the wire:** the short ID lies in the part of the session ID that the client seals with the authentication key (1.5.4.5).
 
 ###### 1.5.4.10 `mldsa65Seed`
 

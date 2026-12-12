@@ -16,6 +16,9 @@
 3. For the target on reality, don't forget that port needs to be appended.
 4. KEY PAIRS since we might need multiple pairs of key , to not fuck it up , let's ... well , give them names and list them? When figuring out the code of course ... And putting the wrong key in wrong place , is recipe for subtle bugs that will haunt me.
 5. Need a pair of  xray x25519 for reality , 1.5.4.5 -- public goes client , private pinned to the server.
+6. Need to gen short ID "openssl rand -hex 8" for the reality short ID (session token) -- heads up : the client uses a diff key `sid` vs. "shortIds"
+
+
 
 
 ### config_cooker
