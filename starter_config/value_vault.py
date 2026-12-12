@@ -8,7 +8,7 @@ import declarations
 
 @dataclass(frozen=True, slots=True)
 class Declared:
-    port: int = declarations.PORT
+    lst_port: int = declarations.LST_PORT
     protocol: str = declarations.PROTOCOL
 
 

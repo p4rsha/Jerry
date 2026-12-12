@@ -2,10 +2,11 @@
 
 # inbound
 
-PORT: int = 443
+LST_PORT: int = 443
 PROTOCOL: str = 'vless'
 FLOW: str = 'xtls-rprx-vision'
 SECURITY: str = 'reality'
+TRG_PORT: int = 443
 
 # outbound
 
