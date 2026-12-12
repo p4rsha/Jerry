@@ -873,7 +873,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 1.5.4         "realitySettings": {
 // 1.5.4.1      show: not written, the default false applies,
 1.5.4.2         "target": "<DECOY DOMAIN>:443",
-1.5.4.3         "xver": 0,
+// 1.5.4.3      xver: not written, the default 0 applies,
 1.5.4.4         "serverNames": ["<DECOY DOMAIN>"],
 1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private half>",
 1.5.4.6         "minClientVer": "",
@@ -945,7 +945,7 @@ Warning 3:
 
 #V2_Note : Maybe add a checker mechanism. It works on plausibility  , so not sure how to even cook.
 
-- **Post-quantum key exchange:** if the target supports X25519MLKEM768, the REALITY client uses that algorithm for key negotiation as well, with no extra configuration.
+**Post-quantum key exchange:** if the target supports X25519MLKEM768, the REALITY client uses that algorithm for key negotiation as well, with no extra configuration.
 
 *FYI:*
 
@@ -955,24 +955,25 @@ Warning 3:
 
 ###### 1.5.4.3 `xver`
 
-> `xver`: `0`.
+> `xver`: not written (default `0`)
 
-Whether the server adds a PROXY protocol line when it forwards a connection to the `target`. The main use case, is for when the target, is something under your own control.
+Whether the server sends a PROXY protocol header to the `target` when it forwards a connection to it. The PROXY protocol passes the real source IP address and port of the visitor. Without it, the target sees the server's own address as the source, because the server opens the connection to the target.
 
-The PROXY protocol line tells the target the visitor's real address. Without it, the target only sees the server's own address, because the server is the one opening the connection to it.
+**Choice and Rationale**
+`xver`: not written
 
-**Jerry sets:** `0`, the default, which means the line is not sent.
-
-- **Why:** the line only makes sense for a target that expects it, which means a site the user runs and has set up to read it. Jerry's decoy is someone else's website, and an unexpected first line would break the connection to it.
+The default, `0`, applies: no PROXY protocol header is sent. The header is only useful for a target that expects it, which in practice means a site under the your own control that is configured to read it. Jerry's decoy is a third-party website, and an unexpected header at the start of the connection would break the forwarded connection.
 
 *FYI:*
 
-| Value      | What it means                                                   |
-| ---------- | --------------------------------------------------------------- |
-| `0`        | No line is sent.                                                |
-| `1` or `2` | The line is sent, in that version of the PROXY protocol format. |
+| Value | Meaning |
+| ----- | ------- |
+| `0`   | No PROXY protocol header is sent. This is the default. |
+| `1`   | The header is sent in version 1 of the format, which is printable text. The manual recommends `1` if the header is needed. |
+| `2`   | The header is sent in version 2 of the format, which is binary. |
 
-- **Note:** this is the same PROXY protocol as `acceptProxyProtocol` in 1.5.2, pointed the other way. There , you tell the Xray on the server to expect the PROXY line. Here, you telling Xray to write & include it.
+*Note:*
+> This is the same PROXY protocol as `acceptProxyProtocol` in 1.5.2, in the opposite direction. There, the inbound is told to expect the header. Here, Xray is told to send it.
 
 ###### 1.5.4.4 `serverNames`
 

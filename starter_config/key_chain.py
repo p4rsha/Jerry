@@ -59,7 +59,7 @@ class StreamSettings(StrEnum):
 # 1.5.4 "realitySettings"
 class RealitySettings(StrEnum):
     TARGET = "target"                                  # 1.5.4.2
-    XVER = "xver"                                      # 1.5.4.3   B?
+
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
     PRIVATE_KEY = "privateKey"                         # 1.5.4.5
     MIN_CLIENT_VER = "minClientVer"                    # 1.5.4.6   B?
@@ -159,3 +159,4 @@ class Unusded(StrEnum):
     HEADER = "header"                              # 1.5.2.2  
     TYPE = "type"                                  # 1.5.2.2.1 
     SHOW = "show"                                  # 1.5.4.1
+    XVER = "xver"                                  # 1.5.4.3
