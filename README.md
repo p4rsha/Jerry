@@ -880,7 +880,7 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 // 1.5.4.7      maxClientVer: not written, the default "" applies,
 // 1.5.4.8      maxTimeDiff: not written, the default 0 applies,,
 1.5.4.9         "shortIds": ["<GENERATED: openssl rand -hex 8>"],
-1.5.4.10        "mldsa65Seed": "",
+// 1.5.4.10     mldsa65Seed: not written, the default "" applies,
 1.5.4.11        "limitFallbackUpload": { "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 },
 1.5.4.12        "limitFallbackDownload": { "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 }
               }
@@ -1147,23 +1147,31 @@ One short ID of 16 random hexadecimal characters (8 random bytes), generated for
 
 ###### 1.5.4.10 `mldsa65Seed`
 
-> `mldsa65Seed`: `""`, the default. The feature is off.
+> `mldsa65Seed`: not written (default `""`, the feature is off)
 
-The private half of an ML-DSA-65 key pair. When it is set, the server adds a post-quantum signature to the temporary certificate it sends to a REALITY client. It is a second proof that the server is the real one, next to the stamp REALITY already puts on that certificate. The client checks it with the public half, which travels in the link as `mldsa65Verify`.
+#V2_Note:
+> Especially given the recent cryptography & AI sussy behaviors , could allow the user to choose (OR , if they do drop the bomb that ECC / RSA are dead, force. AHhh, AI, AI , AI man.). like ... warn that URI gets longer, but, more secure.
 
-**Jerry sets:** `""`. The feature stays off. No quantum computer that can break X25519 is known to exist today, and traffic recorded today is already protected against a future one. That leaves this feature little to add, and it has a cost.
+The seed (private key) of an ML-DSA-65 key pair. ML-DSA-65 is a post-quantum signature algorithm. When the field is set, the server adds an ML-DSA-65 signature to the temporary certificate that it sends to an authenticated client. The client verifies the signature with the matching public key, which it holds as `mldsa65Verify`. This check comes in addition to the HMAC that REALITY already places in that certificate (1.5.4.5).
 
-- **It covers identity, not secrecy:** the signature only proves who the server is at the moment a client connects. It encrypts nothing. Traffic that is recorded today and attacked later is protected by `decryption` (1.4.3), not by this.
-- **The attack it stops needs three things at once:** a quantum computer that can break X25519, a leaked client link, and a position on the network path between the client and the server. All three have to hold while the server is still in use.
-- **It costs two things:** the decoy's certificate must be larger than 3500 bytes, which narrows the choice of decoy, and the link grows by roughly 2,600 characters.
+The feature addresses one future risk, which the manual describes: if a quantum computer able to break X25519 exists, a party that has obtained the client's `password` (the server's public key) could carry out a man-in-the-middle attack.
+
+**Choice and Rationale**
+`mldsa65Seed`: not written
+
+The default applies: the server adds no additional signature.
+
+- **It concerns authentication, not confidentiality:** the signature proves the server's identity at the moment a client connects. It encrypts nothing. Traffic that is recorded today and attacked later is protected by the key exchange of `decryption` (1.4.3), which is post-quantum already.
+- **The attack requires three conditions at once:** a quantum computer that can break X25519, a leaked client URI, and a position on the network path between client and server.
+- **The feature has two costs:** the `target`'s certificate must be longer than 3500 bytes, which narrows the choice of decoy, and the URI grows by about 2,600 characters for the public key.
 
 *FYI:*
 
-- **Generation:** `xray mldsa65` prints the key pair. The private half is the seed, and the public half is the client's `mldsa65Verify`.
-- **Why the 3500 bytes:** the signature makes the temporary certificate larger. If the decoy's real certificate is small, the size of the reply distinguishes the server from the decoy.
-- **Checking a decoy:** `xray tls ping <DECOY DOMAIN>` shows the size of its certificate.
-- **Full post-quantum setup:** the decoy must also support the hybrid key exchange X25519MLKEM768. The same command shows it.
-- **Old clients:** the signature is added as a certificate extension, so a client that does not use the feature is not affected.
+- **Generation:** `xray mldsa65` prints two lines, `Seed` and `Verify`. `Seed` is this field. `Verify` goes to the client: `pqv` in the URI, `mldsa65Verify` in the client's config.
+- **Why 3500 bytes:** the signature enlarges the temporary certificate. According to the manual, the `target`'s certificate must be large as well, so that the size does not become a fingerprint.
+- **Checking a decoy:** `xray tls ping <DECOY DOMAIN>` shows the length of its certificate.
+- **Full post-quantum setup:** the `target` must also support the X25519MLKEM768 key exchange. The same command shows it.
+- **Other clients:** the signature is carried in a certificate extension, so a client that does not use the feature is not affected.
 
 ###### 1.5.4.11 `limitFallbackUpload` and 1.5.4.12 `limitFallbackDownload`
 

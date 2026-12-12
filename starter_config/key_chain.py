@@ -65,9 +65,7 @@ class RealitySettings(StrEnum):
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
     PRIVATE_KEY = "privateKey"                         # 1.5.4.5
     SHORT_IDS = "shortIds"                             # 1.5.4.9
-    MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  B?
-    LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11  B?
-    LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12  B?
+
 
 
 # The object inside both "limitFallback..." fields. B?: goes if both of them go.
@@ -151,14 +149,18 @@ class RoutingRule(StrEnum):
 
 
 class Unusded(StrEnum):
-    LISTEN = "listen"                              # 1.1
-    METHOD = "method"                              # 1.5.1
-    RAW_SETTINGS = "rawSettings"                   # 1.5.2
-    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"  # 1.5.2.1
-    HEADER = "header"                              # 1.5.2.2  
-    TYPE = "type"                                  # 1.5.2.2.1 
-    SHOW = "show"                                  # 1.5.4.1
-    XVER = "xver"                                  # 1.5.4.3
-    MIN_CLIENT_VER = "minClientVer"                # 1.5.4.6   
-    MAX_CLIENT_VER = "maxClientVer"                # 1.5.4.7   
-    MAX_TIME_DIFF = "maxTimeDiff"                  # 1.5.4.8   
+    LISTEN = "listen"                                  # 1.1
+    METHOD = "method"                                  # 1.5.1
+    RAW_SETTINGS = "rawSettings"                       # 1.5.2
+    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"      # 1.5.2.1
+    HEADER = "header"                                  # 1.5.2.2  
+    TYPE = "type"                                      # 1.5.2.2.1 
+    SHOW = "show"                                      # 1.5.4.1
+    XVER = "xver"                                      # 1.5.4.3
+    MIN_CLIENT_VER = "minClientVer"                    # 1.5.4.6   
+    MAX_CLIENT_VER = "maxClientVer"                    # 1.5.4.7   
+    MAX_TIME_DIFF = "maxTimeDiff"                      # 1.5.4.8   
+    MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  
+    LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11
+    LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12
+    
