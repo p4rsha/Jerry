@@ -149,7 +149,8 @@ class Unusded(StrEnum):
     MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  
     LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11
     LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12
-    FINALMASK = "finalmask"                            # ? in and out ...
-    AFTER_BYTES = "afterBytes"
-    BYTES_PER_SEC = "bytesPerSec"
-    BURST_BYTES_PER_SEC = "burstBytesPerSec"
+    AFTER_BYTES = "afterBytes"                         # inside 1.5.4.11 and 1.5.4.12
+    BYTES_PER_SEC = "bytesPerSec"                      # inside 1.5.4.11 and 1.5.4.12
+    BURST_BYTES_PER_SEC = "burstBytesPerSec"           # inside 1.5.4.11 and 1.5.4.12
+    FINALMASK = "finalmask"                            # 1.5.5
+    

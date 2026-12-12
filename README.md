@@ -1220,7 +1220,7 @@ The three fields of each object, for reference:
 The configuration of FinalMask, the last stage of traffic obfuscation. According to the manual, it is applied after Xray has processed transport security, including TLS and REALITY. Its output is therefore what an observer sees in the TCP or UDP payload.
 
 *Tip:*
-> 'Final' in `finalmask` has to do with the order Xray cooks. On the wire, it comes before after TCP and before TLS.
+> "Final" refers to the order of processing: FinalMask is the last layer Xray applies when it sends. The layer applied last is the outermost one, so on the wire it comes directly after the TCP header and before the TLS records.
 
 ```text
 IP + TCP + [finalmask: Optional] + TLS + [method: Optional -- usually for a node in between] + VLESS header + data
@@ -1252,6 +1252,7 @@ The `udp` masks and `quicParams` do not apply: RAW runs over TCP, and `quicParam
 - **UDP masks:** `header-custom`, `mkcp-legacy`, `noise`, `salamander`, `sudoku`, `xdns`, `xicmp`, `realm`, `udphop`, `filter`.
 - **On the client:** the share link standard has a parameter for FinalMask, `fm`, which carries the whole `finalmask` object as JSON. Jerry does not write it. A client that needs `fragment` against blocking by server name would set it there.
 - **Where it is useful:** according to the manual, the native UDP packets of protocols such as WireGuard have distinctive characteristics, and FinalMask can disguise them.
+
 ##### 1.5.6 `sockopt`
 
 > `sockopt`: `{ "tcpcongestion": "bbr" }`. One option is set. Every other socket option keeps the kernel's default.
