@@ -51,13 +51,7 @@ class User(StrEnum):
 class StreamSettings(StrEnum):
     SECURITY = "security"                  # 1.5.3
     REALITY_SETTINGS = "realitySettings"   # 1.5.4
-    FINALMASK = "finalmask"                # 1.5.5  B?
     SOCKOPT = "sockopt"                    # 1.5.6 and 2.1.5.1
-
-
-
-
-
 
 # 1.5.4 "realitySettings"
 class RealitySettings(StrEnum):
@@ -65,14 +59,6 @@ class RealitySettings(StrEnum):
     SERVER_NAMES = "serverNames"                       # 1.5.4.4
     PRIVATE_KEY = "privateKey"                         # 1.5.4.5
     SHORT_IDS = "shortIds"                             # 1.5.4.9
-
-
-
-# The object inside both "limitFallback..." fields. B?: goes if both of them go.
-class LimitFallback(StrEnum):
-    AFTER_BYTES = "afterBytes"
-    BYTES_PER_SEC = "bytesPerSec"
-    BURST_BYTES_PER_SEC = "burstBytesPerSec"
 
 
 # 1.5.6 and 2.1.5.1 "sockopt". Same object on an inbound and on an outbound.
@@ -163,4 +149,7 @@ class Unusded(StrEnum):
     MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  
     LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11
     LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12
-    
+    FINALMASK = "finalmask"                            # ? in and out ...
+    AFTER_BYTES = "afterBytes"
+    BYTES_PER_SEC = "bytesPerSec"
+    BURST_BYTES_PER_SEC = "burstBytesPerSec"

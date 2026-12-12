@@ -878,11 +878,11 @@ The object has 18 fields: 12 for the server, covered here, and 6 for the client,
 1.5.4.5         "privateKey": "<GENERATED: xray x25519, the private key>",
 // 1.5.4.6      minClientVer: not written, the default "" applies,
 // 1.5.4.7      maxClientVer: not written, the default "" applies,
-// 1.5.4.8      maxTimeDiff: not written, the default 0 applies,,
-1.5.4.9         "shortIds": ["<GENERATED: openssl rand -hex 8>"],
+// 1.5.4.8      maxTimeDiff: not written, the default 0 applies,
+1.5.4.9         "shortIds": ["<GENERATED: openssl rand -hex 8>"]
 // 1.5.4.10     mldsa65Seed: not written, the default "" applies,
-1.5.4.11        "limitFallbackUpload": { "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 },
-1.5.4.12        "limitFallbackDownload": { "afterBytes": 0, "bytesPerSec": 0, "burstBytesPerSec": 0 }
+// 1.5.4.11     limitFallbackUpload: not written, the defaults (all 0) apply,
+// 1.5.4.12     limitFallbackDownload: not written, the defaults (all 0) apply
               }
 }
 ```
@@ -1215,35 +1215,43 @@ The three fields of each object, for reference:
 
 ##### 1.5.5 `finalmask`
 
-> `finalmask`: `{}`, empty. No mask is applied.
+> `finalmask`: not written (default `{}`, no mask)
 
-An optional layer of disguise that sits outside TLS. On the wire it is the first thing after the TCP / UDP header, in front of the TLS data, and anyone watching can see it.
+The configuration of FinalMask, the last stage of traffic obfuscation. According to the manual, it is applied after Xray has processed transport security, including TLS and REALITY. Its output is therefore what an observer sees in the TCP or UDP payload.
+
+*Tip:*
+> 'Final' in `finalmask` has to do with the order Xray cooks. On the wire, it comes before after TCP and before TLS.
 
 ```text
 IP + TCP + [finalmask: Optional] + TLS + [method: Optional -- usually for a node in between] + VLESS header + data
 
-[finalmask]  outside TLS, in the clear.     Jerry: {}, nothing there.
+[finalmask]  outside TLS, in the clear.     Jerry: not written, nothing there.
 [method]     inside TLS. Encrypted.         Jerry: raw, nothing there.
 ```
 
-A mask changes what the watcher sees at that position: it can put other bytes in front of the TLS data, cut the data into smaller pieces, or re-encode it. It holds three groups: `tcp` (a list of masks for TCP), `udp` (a list of masks for UDP), and `quicParams` (tuning for methods built on QUIC).
+The object has three fields: `tcp`, a list of masks for TCP traffic; `udp`, a list of masks for UDP traffic; and `quicParams`, parameters for the transport methods built on QUIC.
 
-**Jerry sets:** `{}`. Nothing is placed in front of TLS, so the TCP payload starts with TLS. Reality's strategy is to disguise as HTTPS over port 443, so there is no use case I can think of given the stack Jerry uses.
+**Choice and Rationale**
+`finalmask`: not written
 
-- **`udp` masks and `quicParams` do not apply:** `raw` runs over TCP, and `quicParams` only affects XHTTP over HTTP/3, Hysteria, and MASQUE.
-- **`header-custom` and `sudoku` work against the disguise:** with either one, the TCP payload no longer looks like TLS.
-- **`fragment` has nothing to hide:** it splits the TLS client hello to get past blocking by server name. With REALITY, the name in the hello is the decoy's. If DPI is blocking by name, this option can come in handy. It would be set on the client, through the link (`fm=`), because the hello is sent by the client. The server's value stays `{}`.
-- **`filter` is not a disguise:** it allows or blocks clients by source IP address. Jerry does not restrict clients by address.
+The default applies: no mask, so the TCP payload begins with REALITY's TLS records. REALITY presents the connection as ordinary TLS 1.3 to the decoy's name on port 443. The manual notes that TLS or REALITY alone does not give proxy traffic the characteristics of ordinary HTTPS traffic, and it names Vision and FinalMask as the tools for that. Jerry uses Vision (1.4.2), so no need for the stuff below:
 
-Fields Jerry does not write: `tcp`, `udp`, `quicParams`.
+| TCP mask         | What it does                                                                                          | Why Jerry does not use it                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `header-custom`  | Exchanges configured fixed or random bytes between client and server.                                 | The TCP payload would no longer begin as TLS, which defeats REALITY's imitation.  |
+| `sudoku`         | Re-encodes the traffic. The manual refers to the upstream project for details.                        | The same reason.                                                                  |
+| `fragment`       | Splits outgoing TCP data, for example the TLS Client Hello, which can bypass blocking by server name. | The name in the hello is the decoy's, and the hello is sent by the client.        |
+| `proxy-protocol` | On an inbound, requires the peer to send a PROXY protocol header.                                     | Jerry's clients connect directly. No proxy stands in front of the server.         |
+| `filter`         | Allows or blocks connections by source IP address.                                                    | Jerry does not restrict clients by address.                                       |
+
+The `udp` masks and `quicParams` do not apply: RAW runs over TCP, and `quicParams` tunes QUIC in XHTTP H3, Hysteria and MASQUE H3.
 
 *FYI:*
 
-- **Order:** with several masks in one list, the first entry sits closest to TLS.
-- **TCP masks:** `header-custom`, `fragment`, `sudoku`, `filter`.
+- **Order:** the first item in a list is the innermost layer.
 - **UDP masks:** `header-custom`, `mkcp-legacy`, `noise`, `salamander`, `sudoku`, `xdns`, `xicmp`, `realm`, `udphop`, `filter`.
-- **Where it is useful:** protocols with no disguise of their own. WireGuard is the manual's example. Its handshake packets always start with the same bytes and have a fixed size, so a censor can match them with one simple rule. A mask changes how the packet starts, and the rule stops matching.
-
+- **On the client:** the share link standard has a parameter for FinalMask, `fm`, which carries the whole `finalmask` object as JSON. Jerry does not write it. A client that needs `fragment` against blocking by server name would set it there.
+- **Where it is useful:** according to the manual, the native UDP packets of protocols such as WireGuard have distinctive characteristics, and FinalMask can disguise them.
 ##### 1.5.6 `sockopt`
 
 > `sockopt`: `{ "tcpcongestion": "bbr" }`. One option is set. Every other socket option keeps the kernel's default.
