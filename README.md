@@ -1371,7 +1371,7 @@ Three outcomes are possible for a connection:
 1.7.2       "destOverride": ["http", "tls", "quic"],
 // 1.7.3    metadataOnly: not written, the default false applies,
 1.7.4       "domainsExcluded": ["<EXCLUDED NAMES>"],
-1.7.5       "ipsExcluded": [],
+// 1.7.5    ipsExcluded: not written, the default [] applies,
 1.7.6       "routeOnly": false
           }
 }
@@ -1527,9 +1527,9 @@ A plain string matches every name that contains it. `domain:` matches a domain a
 
 ##### 1.7.5 `ipsExcluded`
 
-> `ipsExcluded`: `[]`, empty. No destination is excluded by IP address.
+> `ipsExcluded`: not written (default `[]`, no destination is excluded by IP address)
 
-A list of IP addresses for which sniffing leaves the destination alone. It is the counterpart of `domainsExcluded` (1.7.4): that list is compared with the name sniffing read, this one with the destination IP address from the VLESS header. On a match, the destination is not reset.
+A list of IP addresses for which sniffing does not reset the destination. It is the counterpart of `domainsExcluded` (1.7.4): that list is compared with the name that sniffing read, this one with the destination IP address from the VLESS header. On a match, the destination is not reset.
 
 ```text
 sniffing tries to read a name from the data
@@ -1540,17 +1540,22 @@ sniffing tries to read a name from the data
      neither                                        -> the destination becomes the name
 ```
 
-The list does not stop sniffing from reading. According to a test report on Xray-core's GitHub ([discussion 6654](https://github.com/XTLS/Xray-core/discussions/6654), Xray v26.7.28), both lists are checked after sniffing has run. An excluded IP address is therefore expected to skip only the reset, not the reading or the wait for the client's first bytes (see 1.7.3).
+The list does not prevent sniffing from reading. According to a test report on Xray-core's GitHub ([discussion 6654](https://github.com/XTLS/Xray-core/discussions/6654), Xray v26.7.28), both lists are checked after sniffing has run. An excluded IP address is therefore expected to skip only the reset, not the reading or the wait for the client's first data (1.7.3).
 
-**Jerry sets:** `[]`.
+**Choice and Rationale**
+`ipsExcluded`: not written
 
-- **Why empty:** Jerry has no destination that needs to be excluded by address. The cases it knows of are names, and they are on the list in 1.7.4.
-- **Same as leaving it out:** an empty list excludes nothing. Jerry writes it out so that the field is visible in the config.
+The default, an empty list, applies: no destination is excluded by IP address. Jerry has no destination that must be excluded by address. The cases it knows of are names, and they are on the list in 1.7.4.
+
+*Note:*
+> The manual does not state a default for this field and gives no example. In Xray's code (as of 2026/12/13) an absent list is an empty list.
+
+#V2_Note:
+> A possible feature: let the user declare IP addresses for this list, for example through an option, or through a file that Jerry reads when it builds the config, like the ECH cover name list (1.7.4). Connections to these addresses would keep the destination that the client sent. This is an idea only, and it is not decided whether it is a good one.
 
 *FYI:*
 
-- **Format:** the same as the IP rules in routing: a single address, a range such as `10.0.0.0/8`, or a list from the geodata file such as `geoip:ir`.
-- The manual gives no example and does not state a default for this field.
+- **Format:** according to the manual, the same as the IP rules in routing: a single address, a range in CIDR notation such as `10.0.0.0/8`, or a list from the geodata file such as `geoip:ir`.
 
 ##### 1.7.6 `routeOnly`
 
