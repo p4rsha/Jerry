@@ -1478,7 +1478,7 @@ VLESS header arrives, destination is an IP address
 The field must be written: an absent or empty list excludes nothing. Jerry assembles the exclusion list from two sources:
 
 1. **The manual's example:** three entries from Xray's manual, included as a precaution.
-2. **The ECH cover name list:** a text file in Jerry's repository. Its entries are written into the config so that the reset does not break connections to sites that use ECH.
+2. **The ECH cover name list:** the file `starter_config/ech_cover_names.csv` in Jerry's repository. Its entries are written into the config so that the reset does not break connections to sites that use ECH.
 
 **❗Note:**
 > In V1 the list is static: the names are written into the config when Jerry builds it, and nothing updates them afterwards. If the ECH list file changes, or you edit it yourself, build the config again and replace the config on the server with the new one.
