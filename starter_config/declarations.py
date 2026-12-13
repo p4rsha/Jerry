@@ -9,6 +9,7 @@ SECURITY: str = 'reality'
 TRG_PORT: int = 443
 TCP_CONGESTION: str = 'bbr'
 SNF_ENABLED: bool = True
+SNF_DST_OV: list[str] = ["http", "tls", "quic"]
 
 
 # outbound

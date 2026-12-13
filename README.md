@@ -1396,34 +1396,35 @@ The field must be written: when it is absent, sniffing is off. Jerry needs sniff
 
 ##### 1.7.2 `destOverride`
 
-> `destOverride`: `["http", "tls", "quic"]`.
+> `destOverride`: `["http", "tls", "quic"]`
 
-The list of traffic types sniffing looks for. When the first bytes of a connection match one of the listed types, the destination is reset to the name found in them.
+The list of traffic types for which sniffing resets the destination. When the first data of a connection is of a listed type, Xray resets the destination to the name contained in it. Xray sniffs only the types listed here, so the field must be written: with an absent or empty list, no destination is reset.
 
-**Jerry sets:** `["http", "tls", "quic"]`.
+**Choice and Rationale**
+`destOverride`: `["http", "tls", "quic"]`
 
-| Value  | Where the name is read from                                       |
-| ------ | ----------------------------------------------------------------- |
-| `http` | The `Host` header of a plain HTTP request                         |
-| `tls`  | The SNI of a TLS client hello                                     |
-| `quic` | The SNI of the TLS client hello at the start of a QUIC connection |
+All three types that carry a name in their first data:
 
-**`quic` and Vision:** this entry is expected to sit idle. With Jerry's link and a client application built on Xray-core, Vision blocks QUIC on the client's device (see 1.4.2), so no QUIC reaches the server and there is nothing for this entry to read.
+| Value  | Where the name is read from                                        |
+| ------ | ------------------------------------------------------------------ |
+| `http` | The `Host` header of a plain HTTP request.                         |
+| `tls`  | The SNI of a TLS Client Hello.                                     |
+| `quic` | The SNI of the TLS Client Hello at the start of a QUIC connection. |
 
-Jerry lists it anyway, because the block is decided on the client, where Jerry has no control. QUIC reaches the server in two cases:
+**`quic` and Vision:** this entry is expected to remain unused. With Jerry's URI and a client application built on Xray-core, Vision intercepts UDP traffic to port 443 on the client (1.4.2), so no QUIC reaches the server.
 
-- **The flow was changed on the client** to `xtls-rprx-vision-udp443`.
-- **The client application is built on a different core.** The core is the proxy engine inside the application. The flow value in the link is the same, but the core that reads it decides what it does. According to the mihomo wiki, mihomo's Vision flow lets UDP traffic to port 443 through unless the user adds a rule to reject it.
+Jerry lists `quic` nevertheless, because that interception is decided on the client, which Jerry does not control. QUIC reaches the server in two cases:
 
-With `quic` listed, the server reads the name for these connections too, and they are expected to get the same server-side lookup as the rest.
+1. **The flow was changed on the client** to `xtls-rprx-vision-udp443`.
+2. **The client application is built on another core.** The flow value in the URI is the same, but the core that reads it determines its behaviour. According to the mihomo wiki, mihomo's Vision flow passes UDP traffic to port 443 unless the user adds a rule that rejects it.
 
-TODO (build day): test with a client that lets UDP 443 through. Check that the name is read, that the destination is reset to it, and that the connection still works afterwards.
+With `quic` listed, the server reads the name for these connections as well, and they receive the same server-side DNS lookup as the others.
 
 *FYI:*
 
-- **How `quic` reads the name:** QUIC does its handshake with a TLS client hello as well. The hello travels in the connection's first packets, called Initial packets. Their payload is encrypted, with a key derived from a value in the packet's own header and a constant from the QUIC standard. Anyone who holds the packet can compute that key, so the name is as readable as in the `tls` case, with one extra step.
-- **`fakedns`:** works together with the `fakedns` module, which Jerry leaves out (see 11).
-- **Sniffing without changing the destination:** for cases where the reset breaks a connection, the manual's tip is to keep the types listed here and turn on `routeOnly` (see 1.7.6).
+- **How `quic` reads the name:** a QUIC handshake also begins with a TLS Client Hello. It travels in the connection's Initial packets, whose payload is encrypted with a key derived from a value in the packet's own header and a constant from the QUIC standard. Any party that holds the packet can derive that key, so the name is as readable as in the `tls` case.
+- **`fakedns`:** the fourth possible value. It works together with the `fakedns` module, which Jerry leaves out (11).
+- **Sniffing without resetting the destination:** for cases in which the reset breaks a connection, the manual's tip is to keep the types listed here and enable `routeOnly` (1.7.6).
 
 ##### 1.7.3 `metadataOnly`
 
