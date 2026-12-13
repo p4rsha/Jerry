@@ -1370,9 +1370,9 @@ Three outcomes are possible for a connection:
 1.7.1       "enabled": true,
 1.7.2       "destOverride": ["http", "tls", "quic"],
 // 1.7.3    metadataOnly: not written, the default false applies,
-1.7.4       "domainsExcluded": ["<EXCLUDED NAMES>"],
+1.7.4       "domainsExcluded": ["<EXCLUDED NAMES>"]
 // 1.7.5    ipsExcluded: not written, the default [] applies,
-1.7.6       "routeOnly": false
+// 1.7.6    routeOnly: not written, the default false applies
           }
 }
 ```
@@ -1559,28 +1559,41 @@ The default, an empty list, applies: no destination is excluded by IP address. J
 
 ##### 1.7.6 `routeOnly`
 
-> `routeOnly`: `false`. The name sniffing reads replaces the destination.
+> `routeOnly`: not written (default `false`, the sniffed name replaces the destination)
 
-Decides what the name read by sniffing is used for. You basically have 2 options:
+Determines what the name that sniffing read is used for:
 
-1. Sniff for routing purposes only -> `routeOnly`: `true` => Sniffs the name, does not overwrite the destination from the VLESS header.
-2. Sniff for routing and passing to outbound with destination via name -> `routeOnly`: `false` => Sniffs the name, overwrites the destination with the name in case it's IP, then Freedom resolves the name for itself using the secure DoH.
+| Value   | Routing            | Destination                                                                 |
+| ------- | ------------------ | --------------------------------------------------------------------------- |
+| `false` | Receives the name. | Reset to the name. Freedom then resolves it through the `dns` module (1.7). |
+| `true`  | Receives the name. | Unchanged: it remains the IP address that the client sent.                  |
 
-When this field is on, the name is given to routing only, and the destination stays the IP address the client sent. When it is off, the name also replaces the destination, as described in 1.7.
+**Choice and Rationale**
+`routeOnly`: not written
 
-**Jerry sets:** `false`, the default.
+The default, `false`, applies: the sniffed name replaces the destination.
 
-- **Why:** Jerry's design has the server do the DNS lookup itself (see 1.7). That requires the destination to become the name, so that the Freedom outbound resolves it through the `dns` module. With `true`, Freedom would connect to the IP address the client sent, and the lookup done on the client's device would stand.
+Jerry's design has the server perform the DNS lookup itself (1.7). That requires the destination to become the name, so that the Freedom outbound resolves it through the `dns` module. With `true`, Freedom would connect to the IP address that the client sent, and the lookup made on the client's device would stand.
 
-**WARNING: the DNS overwrite can break some connections:**
-> because the destination is replaced by the name, the server connects to the address its own lookup returns. That address can differ from the one the client's device had. The manual names Tor Browser as a case where resetting the destination makes connections fail, and lists iOS push notifications, Mijia smart home devices, and voice chat in some games as problems that excluding names may fix. Jerry keeps the overwrite: for a VPN config under Big Brother's watchful eye, the server-side lookup is judged worth these cases.
->
-> If a service fails only when it goes through a Jerry started config server, test it. Set `routeOnly` to `true` in the server's config and restart Xray. If the problem disappears, the overwrite was the cause: add the name to `domainsExcluded` (1.7.4) and set `routeOnly` back to `false`. The manual's other test is to turn sniffing off (`enabled`, 1.7.1). See [SniffingObject](https://xtls.github.io/en/config/inbound.html#sniffingobject) in the manual.
+**⚠️⚠️⚠️❗WARNING❗ ⚠️⚠️⚠️:**
+> **Reseting of dest from IP to name can break some connections**
+
+Because the destination is replaced by the name, the server connects to the address that its own lookup returns, and that address can differ from the one the client's device had. The manual names Tor Browser as a case in which resetting the destination causes connection failures, and it lists iOS push notifications, Mijia smart home devices and voice chat in certain games as issues that excluding names may solve (1.7.4).
+
+Jerry keeps the reset: for a privacy focused config that operates under censorship, the server-side lookup is judged to be worth these cases.
+
+If a service fails only when it goes through a server that runs Jerry's config, test it. Add `"routeOnly": true` to the `sniffing` object in the server's config and restart Xray. If the problem disappears, the reset was the cause: add the name to `domainsExcluded` (1.7.4) and remove the `routeOnly` line again. The manual's other test is to disable sniffing (`enabled`, 1.7.1). See [SniffingObject](https://xtls.github.io/en/config/inbound.html#sniffingobject) in the manual.
 
 *FYI:*
 
-- **Needs `destOverride`:** according to the manual, this field has to be used together with `destOverride` (1.7.2). The types listed there are still what sniffing reads.
-- **What `true` is for:** routing rules that match on names, without changing where the connection goes. The manual's tip: when the client's DNS answers can be trusted, `routeOnly` together with `destOverride` and routing's `domainStrategy` set to `AsIs` gives routing by name and by IP address with no DNS lookup on the node. Rules that match on an IP address then use the one the client sent.
+**What `true` is meant for:**
+A node that routes by name but leaves the destination as it is:
+
+1. Sniffing reads the name, as before.
+2. Routing uses the name to choose an outbound.
+3. The connection is still made to the IP address that the client sent.
+
+According to the manual's tip, this suits a setup in which the client's DNS answers are known to be correct. `routeOnly`, `destOverride` and routing's `domainStrategy` set to `AsIs` together then give routing by name and by IP address without any DNS resolution on the node.
 
 ### `outbounds`
 
