@@ -1743,8 +1743,8 @@ With `freedom` as the protocol, `settings` has four fields:
 | Field           | What it configures                                                                                 | Jerry sets       |
 | --------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
 | `redirect`      | Sends every connection of this outbound to one fixed address, in place of its own destination.     | not written      |
-| `userLevel`     | Which `policy` level the connections of this outbound fall under.                                  | `0`, the default |
-| `proxyProtocol` | Whether Freedom writes a PROXY protocol line to the destination.                                   | `0`, off         |
+| `userLevel`     | Which `policy` level the connections of this outbound fall under.                                  | not written      |
+| `proxyProtocol` | Whether Freedom writes a PROXY protocol line to the destination.                                   | not written      |
 | `finalRules`    | A last list of allow and block rules, checked on the destination IP address when Freedom connects. | see 2.1.3.4      |
 
 How Freedom turns a name into an IP address is not set here. That is set in `streamSettings` (2.1.5).
@@ -1753,19 +1753,22 @@ How Freedom turns a name into an IP address is not set here. That is set in `str
 {
   // Not valid JSON: the numbers are for reference only.
 2.1.3       "settings": {
-// 2.1.3.1  redirect: not written, there is no neutral value to write
-2.1.3.2       "userLevel": 0,
-2.1.3.3       "proxyProtocol": 0,
+// 2.1.3.1    redirect: not written, there is no neutral value to write,
+// 2.1.3.2    userLevel: not written, the default 0 applies,
+// 2.1.3.3    proxyProtocol: not written, the default 0 applies,
 2.1.3.4       "finalRules": [ "<THE IRAN GUARD: see 2.1.3.4>" ]
             }
+  // After the next Xray release (see the V2 note in 2.1.3.4):
+  //   proxyProtocol leaves "settings" and moves into streamSettings.finalmask,
+  //   and "finalRules" is renamed "firewall" and becomes 2.1.3.3.
 }
 ```
 
 ###### 2.1.3.1 `redirect`
 
-> `redirect`: not written.
+> `redirect`: not written (default: no redirect)
 
-A fixed address that replaces the destination of every connection through this outbound. Without it, Freedom connects to the destination each connection carries. With it, Freedom connects to the address given here instead.
+A fixed address that replaces the destination of every connection through this outbound. Without the field, Freedom connects to the destination that each connection carries. With it, Freedom connects to the address given here.
 
 ```text
 without redirect
@@ -1777,15 +1780,16 @@ with "redirect": "127.0.0.1:80"
   connection wants github.com:443    ->  Freedom connects to 127.0.0.1:80
 ```
 
-**Jerry sets:** nothing. The field is left out.
+**Choice and Rationale**
+`redirect`: not written
 
-- **Why:** Jerry's Freedom is the way out to the open internet, so each connection has to reach its own destination. With `redirect`, every connection would end up at the same address.
+Jerry's Freedom is the way out to the open internet, so each connection must reach its own destination. With `redirect`, every connection would end at the same address.
 
 *FYI:*
 
-- **What it is for:** forwarding a stream of connections to a service of your own, such as a web server on the same machine. The manual mentions it together with `proxyProtocol` (2.1.3.3), for forwarding to Nginx or another backend.
+- **What it is for:** forwarding connections to a service of your own, such as a web server on the same machine. The manual mentions it together with `proxyProtocol` (2.1.3.3), for forwarding to Nginx or another backend service.
 - **Format:** an address and a port, such as `"127.0.0.1:80"`. `":1234"` keeps the original address and changes only the port. `"xray.com:0"` keeps the original port and changes only the address.
-- **Not the sniffing swap:** sniffing (1.7) replaces the destination per connection, with the name that connection itself carried. `redirect` replaces it for all connections, with one value from the config.
+- **Not the reset made by sniffing:** sniffing (1.7) replaces the destination of one connection with the name which that connection itself carried. `redirect` replaces the destination of all connections with one value from the config.
 
 ###### 2.1.3.2 `userLevel`
 

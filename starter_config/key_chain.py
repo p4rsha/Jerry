@@ -86,9 +86,10 @@ class Outbound(StrEnum):
 
 # 2.1.3 "settings" of the Freedom outbound
 class FreedomSettings(StrEnum):
-    USER_LEVEL = "userLevel"           # 2.1.3.2  B?
-    PROXY_PROTOCOL = "proxyProtocol"   # 2.1.3.3  B?
     FINAL_RULES = "finalRules"         # 2.1.3.4  upstream may rename it to "firewall"
+# If the changes are applied to realese , replace FINAL_Rules with this
+    FIREWALL = "firewall"
+    
 
 
 # One item of "finalRules" (2.1.3.4)
@@ -154,5 +155,7 @@ class Unusded(StrEnum):
     IPS_EXCLUDED = "ipsExcluded"                       # 1.7.5
     ROUTE_ONLY = "routeOnly"                           # 1.7.6
     SEND_THROUGH = "sendThrough"                       # 2.1.1
+    USER_LEVEL = "userLevel"                           # 2.1.3.2 
+    PROXY_PROTOCOL = "proxyProtocol"                   # 2.1.3.3  # -> this is staged to go inside finalmask(client outbound, server inbound)
 
     
