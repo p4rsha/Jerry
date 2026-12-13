@@ -31,7 +31,6 @@ class Inbound(StrEnum):
     PROTOCOL = "protocol"                # 1.3
     SETTINGS = "settings"                # 1.4
     STREAM_SETTINGS = "streamSettings"   # 1.5
-    TAG = "tag"                          # 1.6  decide: nothing points at this tag
     SNIFFING = "sniffing"                # 1.7
 
 
@@ -153,4 +152,6 @@ class Unusded(StrEnum):
     BYTES_PER_SEC = "bytesPerSec"                      # inside 1.5.4.11 and 1.5.4.12
     BURST_BYTES_PER_SEC = "burstBytesPerSec"           # inside 1.5.4.11 and 1.5.4.12
     FINALMASK = "finalmask"                            # 1.5.5
+    TAG = "tag"                                        # 1.6
+
     

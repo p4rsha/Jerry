@@ -386,7 +386,7 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 1.3       "protocol": "vless | <chosen by the client app>",
 1.4       "settings": {},
 1.5       "streamSettings": {},
-1.6       "tag": "client-to-box",
+// 1.6    tag: not written, nothing refers to this inbound,
 1.7       "sniffing": {
             "enabled": true,
             "destOverride": ["http", "tls", "quic"]
@@ -1328,21 +1328,24 @@ One field is written, `tcpcongestion`, with the value `bbr`. The other fields ar
 
 #### 1.6 `tag`
 
-> `tag`: `"client-to-box"`. A working name. The exact string is fixed at build time.
+> `tag`: not written (default: no tag)
 
-A name for this inbound. It works like a variable name for the whole inbound block: other parts of the config use it to point at this inbound.
+The identifier of this inbound. According to the manual, it is "used to locate this connection in other configurations": other parts of the config refer to the inbound by this name. The field is optional.
 
-**Jerry sets:** `"client-to-box"`.
+**Choice and Rationale**
+`tag`: not written
 
-- **Why this name:** it says which wire the inbound sits on, the one between the client and the server.
-- **Who points at it:** nothing, in Jerry's config. Jerry's one routing rule matches on the destination IP, not on the inbound. The tag is written so that the inbound has a name if a later rule needs one.
+Nothing in Jerry's config refers to this inbound. Jerry's routing rule matches on the destination IP address, not on the inbound that received the connection, so the inbound needs no name.
 
-TODO (build time): fix the exact strings for all three tags, the inbound's and the two outbounds', under one naming scheme.
+*Note:*
+> A tag is local to its own config file. It is not sent to the peer. The client's outbound has a tag of its own, chosen by the client application, and Jerry's URI carries none.
 
 *FYI:*
 
 - **Uniqueness:** a tag that is not empty must be unique among all tags.
-- **How a tag is used:** a routing rule can match on where a connection came in (`inboundTag`), and it names where the connection goes (`outboundTag`). The second one is how Jerry's Iran rule points at Blackhole (see 2 and 4).
+- **How a tag is used:** a routing rule can match on the inbound that received a connection (`inboundTag`), and it names the outbound the connection goes to (`outboundTag`). The second is how Jerry's routing rule points at Blackhole (2.2.3 and 4).
+- **In the access log:** when an inbound has a tag, Xray's access log shows it next to the outbound's tag.
+- **Adding it later:** if a rule ever needs to refer to this inbound, the tag is one line in the inbound.
 
 #### 1.7 `sniffing`
 
