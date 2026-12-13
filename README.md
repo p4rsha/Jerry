@@ -673,14 +673,14 @@ Specifically, 6 of its fields get a frame here:
 
 The manual groups the settings into three layers:
 
-| Layer              | Fields                                                  | Jerry sets                                                                |
-| ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Transport method   | `method`, plus the settings object of the chosen method | nothing written. The default `raw` applies: plain TCP with nothing added  |
-| Transport security | `security`, plus the settings object of the chosen kind | `reality`                                                                 |
-| Extra settings     | `finalmask`, `sockopt`                                  | both empty                                                                |
+| Layer              | Fields                                                      | Jerry sets                                                                      |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Transport method   | `method`, plus the settings object of the chosen method     | nothing written. The default `raw` applies: plain TCP with nothing added        |
+| Transport security | `security`, plus the settings object of the chosen security | `reality`, with `realitySettings` (1.5.4)                                       |
+| Extra settings     | `finalmask`, `sockopt`                                      | `finalmask`: nothing written, no mask. `sockopt`: `tcpcongestion` set to `bbr`  |
 
 **Note:**
-> Jerry uses `raw` as the method with defaults, thus `method` and `rawSettings` are left out. The README still has entries on them however.
+> Jerry uses `raw` as the method with defaults and applies no mask, thus `method`, `rawSettings` and `finalmask` are left out. The README still has entries on them however.
 
 **⚠️Note:**
 > If you wanna cook a CDN fronted config, look into xhttp.
@@ -694,8 +694,8 @@ Given Jerry's choices , the config has the following structure:
 // 1.5.1     method: not written, the default raw applies
 // 1.5.2     rawSettings: not written, both of its fields are at their defaults
 1.5.3        "security": "reality",
-1.5.4        "realitySettings": { "<12 fields, see 1.5.4>" },
-// 1.5.5     "finalmask": not written 
+1.5.4        "realitySettings": { "<4 of its 12 fields are written, see 1.5.4>" },
+// 1.5.5     finalmask: not written, the default {} applies
 1.5.6        "sockopt": { "tcpcongestion": "bbr" }
           }
 }
