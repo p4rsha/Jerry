@@ -1369,7 +1369,7 @@ Three outcomes are possible for a connection:
 1.7       "sniffing": {
 1.7.1       "enabled": true,
 1.7.2       "destOverride": ["http", "tls", "quic"],
-1.7.3       "metadataOnly": false,
+// 1.7.3    metadataOnly: not written, the default false applies,
 1.7.4       "domainsExcluded": ["<STARTER LIST: TODO>"],
 1.7.5       "ipsExcluded": [],
 1.7.6       "routeOnly": false
@@ -1428,24 +1428,29 @@ With `quic` listed, the server reads the name for these connections as well, and
 
 ##### 1.7.3 `metadataOnly`
 
-> `metadataOnly`: `false`. Sniffing is allowed to read the data.
+> `metadataOnly`: not written (default `false`, sniffing may read the data)
 
-Restricts sniffing to the connection's metadata. Sniffing has two places to look for a name:
+Restricts sniffing to the connection's metadata. Sniffing has two sources for a name:
 
-- **The metadata:** the destination the client wrote in the VLESS header. The header carries one destination, an IP address or a name, not both.
-- **The data:** what follows the header, for example a TLS client hello with its SNI.
+1. **The metadata:** the destination that the client wrote in the VLESS header. The header carries one destination, either an IP address or a domain name, not both.
+2. **The data:** what follows the header, for example a TLS Client Hello with its SNI.
 
-When this field is on, sniffing looks at the metadata only and does not read the data.
+When the field is `true`, sniffing uses the metadata only and does not read the data.
 
-**Jerry sets:** `false`.
+**Choice and Rationale**
+`metadataOnly`: not written
 
-- **Why:** when the destination arrives as an IP address, the header holds no name, and the only place the name exists is the data. Jerry's design depends on reading it (see 1.7), so sniffing has to be allowed to read the data. With `true`, no name would be read and the server would not do the lookup for any connection.
-- **The cost:** to read the data, the server waits for the client's first bytes before it opens the connection to the destination. According to the manual, this is incompatible with protocols where the server sends the first message, such as SMTP.
+The default, `false`, applies: sniffing may read the data.
+
+- **Why Jerry needs `false`:** when the destination arrives as an IP address, the header holds no name, and the name exists only in the data. Jerry's design depends on reading it (1.7). With `true`, no name would be read, and the server would perform no DNS lookup of its own for any connection.
+- **The cost:** to read the data, the server waits for the client's first data before it opens the connection to the destination. According to the manual, this is incompatible with protocols in which the server sends the first message, such as SMTP.
+
+*Note:*
+> The manual does not state a default for this field. In Xray's code the field is (as of 2026/12/13) a plain boolean (`infra/conf/xray.go`), so an absent field is `false`.
 
 *FYI:*
 
-- **Who `true` is for:** setups that use `fakedns`. There, the IP address in the header is one that Xray handed out itself, so Xray can translate it back into a name without reading the data. According to the manual, sniffers other than `fakedns` cannot be activated when this field is on. Jerry leaves `fakedns` out (see 11).
-- The manual does not state a default for this field.
+- **Who `true` is for:** configurations that use `fakedns`. There, the IP address in the header is one that Xray issued itself, so Xray can map it back to a name without reading the data. According to the manual, sniffers other than `fakedns` are not activated when this field is `true`. Jerry leaves `fakedns` out.
 
 ##### 1.7.4 `domainsExcluded`
 
