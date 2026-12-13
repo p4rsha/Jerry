@@ -1379,17 +1379,20 @@ Three outcomes are possible for a connection:
 
 ##### 1.7.1 `enabled`
 
-> `enabled`: `true`.
+> `enabled`: `true`
 
-Turns sniffing on or off for this inbound.
+Whether traffic sniffing is enabled for this inbound.
 
-**Jerry sets:** `true`. The server needs the name to do the lookup itself. With sniffing off, it only sees the destination the client sent.
+**Choice and Rationale**
+`enabled`: `true`
+
+The field must be written: when it is absent, sniffing is off. Jerry needs sniffing so that the server receives a name as the destination and performs the DNS lookup itself (1.7). With sniffing off, the server only sees the destination that the client sent.
 
 *FYI:*
 
-- The other five fields describe how sniffing behaves, so they only matter when it is on.
-- Turning it off is one of the manual's two troubleshooting steps when a connection breaks (see 1.7.6).
-- The manual does not state a default for this field.
+- **Default:** the manual does not state one `¯\_(ツ)_/¯` . In Xray's code the field is a plain boolean, so an absent field means `false`.
+- **The other five fields** describe how sniffing behaves. They have an effect only when `enabled` is `true`.
+- **Troubleshooting:** disabling sniffing is one of the two tests the manual suggests when a connection breaks. The other is `routeOnly` (1.7.6).
 
 ##### 1.7.2 `destOverride`
 

@@ -8,6 +8,7 @@ FLOW: str = 'xtls-rprx-vision'
 SECURITY: str = 'reality'
 TRG_PORT: int = 443
 TCP_CONGESTION: str = 'bbr'
+SNF_ENABLED: bool = True
 
 
 # outbound
