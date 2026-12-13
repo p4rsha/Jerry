@@ -1370,7 +1370,7 @@ Three outcomes are possible for a connection:
 1.7.1       "enabled": true,
 1.7.2       "destOverride": ["http", "tls", "quic"],
 // 1.7.3    metadataOnly: not written, the default false applies,
-1.7.4       "domainsExcluded": ["<STARTER LIST: TODO>"],
+1.7.4       "domainsExcluded": ["<EXCLUDED NAMES>"],
 1.7.5       "ipsExcluded": [],
 1.7.6       "routeOnly": false
           }

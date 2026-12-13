@@ -71,8 +71,7 @@ class Sniffing(StrEnum):
     ENABLED = "enabled"                    # 1.7.1
     DEST_OVERRIDE = "destOverride"         # 1.7.2
     DOMAINS_EXCLUDED = "domainsExcluded"   # 1.7.4
-    IPS_EXCLUDED = "ipsExcluded"           # 1.7.5  B?
-    ROUTE_ONLY = "routeOnly"               # 1.7.6  B?
+ 
 
 
 # ###### 2. OUTBOUNDS ######
@@ -153,5 +152,7 @@ class Unusded(StrEnum):
     FINALMASK = "finalmask"                            # 1.5.5
     TAG = "tag"                                        # 1.6
     METADATA_ONLY = "metadataOnly"                     # 1.7.3
+    IPS_EXCLUDED = "ipsExcluded"                       # 1.7.5
+    ROUTE_ONLY = "routeOnly"                           # 1.7.6 
 
     

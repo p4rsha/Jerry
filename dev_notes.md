@@ -53,6 +53,17 @@ A new Xray version Y comes out. You look at the update and ask:
   yes, no time      ->  write a warning: known to break on Y
 
 
+### declarations
+
+1. `domainsExcluded` (1.7.4) has two parts: the manual's three names, declared in `declarations.py`, and the names in `starter_config/ech_cover_names.csv`. A reader function from another module is called inside `declarations.py` and returns both parts as one `list[str]`.
+2. The CSV's columns are `provider,form,name,source,checked`. `form` is `domain`, `full` or `keyword`. The config entry is `form:name`, for example `domain:cloudflare-ech.com`.
+3. The path of the CSV must not depend on the directory Jerry is started from.
+4. A bad row (a missing column, an unknown `form`, an empty `name`) should stop Jerry with an error, not be skipped silently.
+5. Filling the file is a job for an AI agent: for each provider that deploys ECH, find its cover name and add a row. A row needs a source that states the name, and the date on which the source was read.
+6. If a rebuild runs the generators again, the config gets new generated values and the URI changes as well. Acceptable in V1.
+
+
+
 ## Pass 2 jobs
 
 1. Fix the docs. The README should read as a proper README.
