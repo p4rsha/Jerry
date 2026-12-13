@@ -78,7 +78,6 @@ class Sniffing(StrEnum):
 
 # One item of "outbounds". Used by Freedom (2.1) and Blackhole (2.2).
 class Outbound(StrEnum):
-    SEND_THROUGH = "sendThrough"         # 2.1.1  B?  Freedom only
     PROTOCOL = "protocol"                # 2.1.2 and 2.2.1
     SETTINGS = "settings"                # 2.1.3 and 2.2.2 (B? on Blackhole)
     TAG = "tag"                          # 2.1.4 and 2.2.3
@@ -153,6 +152,7 @@ class Unusded(StrEnum):
     TAG = "tag"                                        # 1.6
     METADATA_ONLY = "metadataOnly"                     # 1.7.3
     IPS_EXCLUDED = "ipsExcluded"                       # 1.7.5
-    ROUTE_ONLY = "routeOnly"                           # 1.7.6 
+    ROUTE_ONLY = "routeOnly"                           # 1.7.6
+    SEND_THROUGH = "sendThrough"                       # 2.1.1
 
     

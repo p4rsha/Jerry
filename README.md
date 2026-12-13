@@ -388,6 +388,7 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 1.5       "streamSettings": {},
 // 1.6    tag: not written, nothing refers to this inbound,
 1.7       "sniffing": {}
+        }
       ]
 }
 ```
@@ -1646,29 +1647,58 @@ Frames 2.1.1 to 2.1.6 follow the six fields of the OutboundObject, in the order 
 
 ##### 2.1.1 `sendThrough`
 
-> `sendThrough`: `"0.0.0.0"`, the default. Big daddy kernel chooses the address.
+> `sendThrough`: not written (default `"0.0.0.0"`, the kernel chooses the source address)
 
-The IP address the outbound sends from: the source address of the connections it opens. It is the counterpart of `listen` (1.1). `listen` is the address the server accepts connections on, and `sendThrough` is the address it opens connections from. According to the manual, it only has an effect on a server that holds more than one IP address.
+The IP address from which the outbound sends: the source address of the connections it opens. It is the counterpart of `listen` (1.1): `listen` is the address on which the server accepts connections, and `sendThrough` is the address from which it opens them. According to the manual, the field has an effect only on a host that holds more than one IP address.
 
-**Jerry sets:** `"0.0.0.0"`.
+**Choice and Rationale**
+`sendThrough`: not written
 
-- **Why:** with `0.0.0.0`, the kernel picks the source address for each connection. A fresh server normally holds one public address, so there is nothing to choose.
-- **Same as leaving it out:** `0.0.0.0` is the default. Jerry writes it out so that the field is visible in the config.
+The default, `"0.0.0.0"`, applies: the kernel selects the source address for each connection. A fresh server normally holds one public address, so there is nothing to choose.
+
+#V2_Note
+> Maybe can add a command that, runs something , if multiple IP's present on the server , sends a warning / asks for send throug IP.
 
 *FYI:*
 
-| Value                           | What it means                                                          |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `0.0.0.0`                       | The default. The kernel chooses the source address.                    |
-| an IP address                   | Every connection of this outbound leaves from that address.            |
-| an IPv6 block, such as a `/120` | Each outgoing connection uses a random address from the block.         |
-| `origin`                        | The connection leaves from the server address the client connected to. |
-| `srcip`                         | The connection uses the source address of the incoming connection.     |
+| Value                           | Meaning                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `0.0.0.0`                       | The default. The kernel selects the source address.                         |
+| an IP address                   | Every connection of this outbound leaves from that address.                 |
+| an IPv6 block, such as a `/120` | Each outgoing connection uses a random address from the block.              |
+| `origin`                        | The connection leaves from the server address that the client connected to. |
+| `srcip`                         | The connection uses the source address of the incoming connection.          |
 
-- **`origin`:** on a server with several addresses, it makes a client leave from the same address it came in on. According to the manual, **it does not work for UDP.**
-- **IPv6 block:** the network, the routing table, and the kernel have to be set up so that Xray can bind to any address in the block. The manual also warns about large blocks on networks that use NDP: the router's neighbor table can fill up.
-- **An address, not an interface:** one network interface can hold several IP addresses, and this field picks an address. Binding to a named interface is a separate setting, `interface` in `sockopt` (see the table in 1.5.6).
-- **Reading CIDR (Class Inter-Domain Routing) notation:** a block is written as its first address, a slash, and the number of leading bits that are fixed. `11.4.5.0/24` fixes the first 24 bits (`11.4.5`) and leaves the last 8 free, which gives 256 addresses. A smaller number after the slash means a larger block.
+- **`origin`:** on a server with several addresses, a client's traffic leaves from the same address on which it arrived. According to the manual, **this does not work for UDP** (see the story below).
+
+- **IPv6 block:** the network, the routing table and the kernel parameters must be configured so that Xray can bind to any address in the block. The manual also warns against large blocks on networks that use NDP, because the router's neighbor cache can fill up.
+
+- **An address, not an interface:** one network interface can hold several IP addresses, and this field selects an address. Binding to a named interface is a separate setting, `interface` in `sockopt` (see the table in 1.5.6).
+
+- **Reading CIDR (Classless Inter-Domain Routing) notation:** a block is written as its first address, a slash, and the number of leading bits that are fixed. `11.4.5.0/24` fixes the first 24 bits (`11.4.5`) and leaves the last 8 free, which gives 256 addresses. A smaller number after the slash means a larger block.
+
+**Story Time: Why `origin` fails on UDP:**
+
+`origin` needs one piece of information: the server address at which the client's traffic arrived. Whether Xray has it depends on the protocol of the inbound.
+
+With a TCP inbound, the kernel keeps it:
+
+1. The inbound holds one listening socket.
+2. For each client that connects, the kernel creates a new connected socket. The listening socket is unaffected and keeps waiting (`accept(2)`).
+3. The new socket is fully specified: it holds the local and the remote address of that one connection (`tcp(7)`).
+4. Xray reads the local address from the socket and stores it with the connection. `origin` uses the stored address as the source address of the outbound connection.
+
+With a UDP inbound, nothing keeps it:
+
+1. UDP is connectionless (`udp(7)`). The inbound holds one socket, and the packets of all clients arrive on it. No socket is created per client.
+2. With each packet, the kernel delivers the sender's address (`recv(2)`). It does not deliver the server address to which the packet was sent, unless the program requests it with a socket option (`IP_PKTINFO`, `ip(7)`).
+3. Xray stores the address on which the inbound listens in its place. A comment in its code states: "Due to some limitations, in UDP connections, localIP is always equal to listen interface IP".
+4. On an inbound that listens on `0.0.0.0`, the stored address is therefore `0.0.0.0`, and `origin` has the same effect as the default: the kernel selects the source address.
+
+An inbound that listens on one specific address does not have this problem, because the listening address is the answer.
+
+Sources: the Linux manual pages named above, and Xray-core's `app/proxyman/inbound/worker.go` and `app/proxyman/outbound/handler.go` (as of 2026/12/13).
+
 
 ##### 2.1.2 `protocol`
 
