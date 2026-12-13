@@ -1318,6 +1318,9 @@ One field is written, `tcpcongestion`, with the value `bbr`. The other fields ar
 *Note:*
 > `tcpcongestion` is supported on Linux only. If the kernel cannot provide `bbr`, Xray logs the failed call at the info level and continues with the system default.
 
+#V2_Note:
+> The config asks for `bbr`, and Linux can refuse that request. The failure is supposed to be safe, because Xray keeps running on the system default, but it is also silent. In V2, Jerry should try to confirm if `bbr` is really in use: find out why Linux can refuse it, and have the server setup guard against that. Possibly make this thing optional as well .. cuz there be 100,000,000 ways shit can fail.
+
 *FYI:*
 
 - **On outbounds:** `sockopt` exists on outbounds too. On Freedom it is the only part of `streamSettings` that applies, and Jerry uses `domainStrategy` there (2.1.5.1).

@@ -41,10 +41,6 @@ In V1 -> need a work around
 
 V1. Need a workaround for uuid gen.
 
-
-- Build day: test on a fresh Debian and a fresh Ubuntu. Xray starts with `tcpcongestion: bbr` set, and a live connection shows `bbr`. Per Xray's code, a kernel without `bbr` only causes an info-level log line and the system default stays, so check the algorithm on a live connection, not only that Xray starts.
-- Timeouts (parked since October): Jerry leaves out `policy`, so Xray's default handshake and idle timeouts apply, and the TCP fields in `sockopt` (`tcpKeepAliveIdle`, `tcpKeepAliveInterval`, `tcpUserTimeout`) stay unwritten. To do: read what those defaults are, so that keeping them is a decision.
-
 #### 1. Version Checker
 
 The repo holds a flag: "green for X" (the starter config is known to work on Xray X).
