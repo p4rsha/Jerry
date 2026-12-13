@@ -387,11 +387,7 @@ Each item in the `inbounds` array is one InboundObject with seven fields:
 1.4       "settings": {},
 1.5       "streamSettings": {},
 // 1.6    tag: not written, nothing refers to this inbound,
-1.7       "sniffing": {
-            "enabled": true,
-            "destOverride": ["http", "tls", "quic"]
-          }
-        }
+1.7       "sniffing": {}
       ]
 }
 ```
@@ -1576,7 +1572,7 @@ The default, `false`, applies: the sniffed name replaces the destination.
 Jerry's design has the server perform the DNS lookup itself (1.7). That requires the destination to become the name, so that the Freedom outbound resolves it through the `dns` module. With `true`, Freedom would connect to the IP address that the client sent, and the lookup made on the client's device would stand.
 
 **⚠️⚠️⚠️❗WARNING❗ ⚠️⚠️⚠️:**
-> > **Resetting the destination from an IP address to a name can break some connections.**
+> **Resetting the destination from an IP address to a name can break some connections.**
 
 Because the destination is replaced by the name, the server connects to the address that its own lookup returns, and that address can differ from the one the client's device had. The manual names Tor Browser as a case in which resetting the destination causes connection failures, and it lists iOS push notifications, Mijia smart home devices and voice chat in certain games as issues that excluding names may solve (1.7.4).
 
