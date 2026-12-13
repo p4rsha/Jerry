@@ -1359,9 +1359,9 @@ Given the objective, for a normal destination (outside of IP only and ECH), we n
 
 Three outcomes are possible for a connection:
 
-- **A name is read and it is not on the excluded list:** the destination becomes the name. The server looks up the IP itself.
-- **A name is read and it is on the excluded list:** the destination stays as the client sent it. The ECH cover names are on that list.
-- **No name can be read:** the destination stays as the client sent it.
+1. **A name is read and it is not on the excluded list:** the destination becomes the name. The server looks up the IP itself.
+2. **A name is read and it is on the excluded list:** the destination stays as the client sent it. The ECH cover names are on that list.
+3. **No name can be read:** the destination stays as the client sent it.
 
 ```jsonc
 {
