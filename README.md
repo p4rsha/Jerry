@@ -143,7 +143,7 @@ An outbound is the server's end of the link with the open internet. It defines h
 | `tag`                  | A name for this outbound, so that other modules can refer to it.                                    |
 | `streamSettings`       | The transport configuration for this outbound. For Freedom, this is where domain resolution is set. |
 
-Fields Jerry does not set: `mux` (client side only) and `targetStrategy` (does not apply to Freedom).
+Field Jerry does not set: `targetStrategy` (does not apply to Freedom).
 
 **Why Jerry uses it:** A server with no outbound has nowhere to send the client's traffic.
 
@@ -1604,7 +1604,10 @@ An outbound is the end of a link where a node opens connections. As with inbound
 
 This section covers the server's outbounds. The client's outbound is the other end of the server's inbound (see 1), and its settings travel in the link.
 
-`outbounds` is an array, where the order matters: the first outbound is the default, used whenever no applicable routing rule is found. Jerry's starter config has two:
+**💀💀💀💀 ❗WARNING❗ 💀💀💀💀:**
+> `outbounds` is an array, **where the order matters**
+
+The first outbound is the default, used whenever no applicable routing rule is found. Jerry's starter config has two:
 
 - **Freedom (2.1):** first in the list, so it is the default. It connects directly to the destination.
 - **Blackhole (2.2):** it drops what is sent to it. A connection only gets there when a routing rule names it.
