@@ -1454,9 +1454,9 @@ The default, `false`, applies: sniffing may read the data.
 
 ##### 1.7.4 `domainsExcluded`
 
-> `domainsExcluded`: the entries of Jerry's exclusion list. The list itself is a working draft, see the TODOs.
+> `domainsExcluded`: `["<EXCLUDED NAMES>"]`
 
-A list of names for which sniffing leaves the destination alone. The list is optional, and it does not stop sniffing from reading: sniffing tries to read a name for every connection. The name that was read is then compared with this list. On a match, the destination is not reset and stays as the client sent it.
+A list of domain names for which sniffing does not reset the destination. The list does not prevent sniffing from reading: Xray attempts to read a name for every connection, and the name that was read is then compared with this list. On a match, the destination is not reset and remains as the client sent it.
 
 ```text
 VLESS header arrives, destination is an IP address
@@ -1472,34 +1472,58 @@ VLESS header arrives, destination is an IP address
         +-- no match              -> the destination becomes the name, and the server does the lookup
 ```
 
-**Jerry sets:** the entries of one list file. The list is a plain text file in Jerry's GitHub repository. Jerry downloads it and writes its entries into the config it builds. The server does not read the file (it technically can read a .dat, but I've already scope creeped the hell out of myself): the config holds the names themselves.
+**Choice and Rationale**
+`domainsExcluded`: `["<EXCLUDED NAMES>"]`
 
-The current draft of the list, as it appears in the config:
+The field must be written: an absent or empty list excludes nothing. Jerry assembles the exclusion list from two sources:
+
+1. **The manual's example:** three entries from Xray's manual, included as a precaution.
+2. **The ECH cover name list:** a text file in Jerry's repository. Its entries are written into the config so that the reset does not break connections to sites that use ECH.
+
+**❗Note:**
+> In V1 the list is static: the names are written into the config when Jerry builds it, and nothing updates them afterwards. If the ECH list file changes, or you edit it yourself, build the config again and replace the config on the server with the new one.
+
+The list as it appears in the config:
 
 ```jsonc
 "domainsExcluded": [
-  "domain:cloudflare-ech.com", // Cloudflare's ECH cover name
-  "courier.push.apple.com",    // iOS push notifications
-  "Mijia Cloud",               // Mijia smart home devices
-  "dlg.io.mi.com"
+  "courier.push.apple.com",     // the manual's example: iOS push notifications
+  "Mijia Cloud",                // the manual's example: Mijia smart home devices
+  "dlg.io.mi.com",              // the manual's example
+  "<ECH COVER NAMES>"           // one entry for each name in the ECH list file
 ]
 ```
 
-- **Why exclude anything:** the reset is only correct when the name sniffing read is the real destination. The list holds the names for which that is not the case, or for which the reset is known to cause problems.
-- **ECH cover names:** with Encrypted Client Hello (ECH), the real name is encrypted inside the hello, and the readable SNI is a cover name shared by many sites. For sites on Cloudflare it is `cloudflare-ech.com`. A reset would point the connection at the cover name's address, while the IP address in the VLESS header is the only thing that identifies the real site. According to the manual, Xray only sees the name in the outer hello. The match is made on that name alone, so each cover name has to be listed.
-- **The other three entries:** they are the manual's own example. According to the manual, adding such names may fix iOS push notifications, Mijia smart home devices, and voice chat in some games. It does not explain why the reset breaks them.
-- **What happens to an excluded connection:** it is proxied to the IP address the client sent. The server does not do the lookup for it. Routing's Iran rule still checks that IP address (see 4).
+- **Why exclude anything:** the reset is correct only when the name that sniffing read is the real destination. The list holds the names for which that is not the case, or for which the reset is known to cause problems.
+- **ECH cover names:** with Encrypted Client Hello (ECH, 1.5.4.4), the real name is encrypted inside the Client Hello, and the readable SNI is a cover name shared by many sites. For sites on Cloudflare it is `cloudflare-ech.com`. A reset would direct the connection to the cover name's address, while the IP address in the VLESS header is the only information that identifies the real site. According to the manual, Xray sees only the name in the outer hello. The comparison is made on that name alone, so each cover name must be listed.
+- **The manual's three entries:** according to the manual, such entries may solve issues with iOS push notifications, Mijia smart home devices and voice chat in certain games. The manual does not explain why the reset causes these issues.
+- **What happens to an excluded connection:** it is proxied to the IP address that the client sent. The server performs no DNS lookup for it. Routing's Iran rule still checks that IP address (4).
+- **Adding an entry:** An entry removes the server-side lookup for every name it matches, so a wrong entry is not harmless.
 
-TODO: cook a proper starter list. Open: cover names of other ECH providers, and whether the manual's three entries stay.
-
-TODO (build time): fix the list file's name, location, and format, and decide what Jerry does when the download fails.
+#V2_Note:
+> Keep the list current on a running server with a scheduled job, in the same way as the geo files are updated:
+> 1. The list file stays in Jerry's repository and is edited there.
+> 2. On a schedule, the server downloads the current file and replaces its local copy.
+> 3. Xray is restarted so that it loads the new list.
+>
+> How the names reach Xray is open. Either the job rewrites `domainsExcluded` in the config from the text file, or the config holds one `ext:file:tag` entry and Xray reads the names from a file in its resource directory. The second way leaves the config untouched, but that file must be in the format of `geosite.dat`, so the text file has to be converted first.
+>
+> Also open: the schedule, what the job does when the download fails, and what a restart does to open connections.
 
 *FYI:*
 
-- **Format:** the same as the domain rules in routing. A plain string matches any name that contains it. `domain:` matches a domain and its subdomains. `full:` matches one exact name. `regexp:` and `geosite:` are also accepted.
-- **Loading a list on the server:** the `ext:file:tag` form reads names from a file in the same binary format as `geosite.dat`. That suits a long-running server that refreshes its lists on a schedule. Jerry does not use it: a Jerry server is short-lived and is rebuilt with the current list.
-- **Troubleshooting:** when a connection breaks and a missing entry is suspected, the manual's test is to turn sniffing off or to enable `routeOnly` (see 1.7.6).
-- The manual does not state a default for this field.
+**Format:** according to the manual, the same as the domain rules in routing. Three of the forms, shown with the manual's example name:
+
+| Entry                     | `xray.com` | `www.xray.com` | `wxray.com` |
+| ------------------------- | ---------- | -------------- | ----------- |
+| `xray.com` (plain string) | match      | match          | match       |
+| `domain:xray.com`         | match      | match          | no match    |
+| `full:xray.com`           | match      | no match       | no match    |
+
+A plain string matches every name that contains it. `domain:` matches a domain and its subdomains. `full:` matches one exact name. `regexp:`, `keyword:`, `dotless:`, `geosite:` and `ext:file:tag` are also accepted.
+
+- **Troubleshooting:** when a connection fails and a missing entry is suspected, the manual's test is to disable sniffing or to enable `routeOnly` (1.7.6).
+- **Default:** the manual states none. In Xray's code (as of 2026/12/13) an absent list is an empty list.
 
 ##### 1.7.5 `ipsExcluded`
 
