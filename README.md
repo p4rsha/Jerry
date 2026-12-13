@@ -1699,36 +1699,38 @@ An inbound that listens on one specific address does not have this problem, beca
 
 Sources: the Linux manual pages named above, and Xray-core's `app/proxyman/inbound/worker.go` and `app/proxyman/outbound/handler.go` (as of 2026/12/13).
 
-
 ##### 2.1.2 `protocol`
 
-> `protocol`: `freedom`.
+> `protocol`: `freedom`
 
-How this outbound sends traffic out. Generally , can be organized into 3 buckets:
+The protocol of this outbound. It determines what the outbound does with a connection that is sent to it. An outbound has exactly one protocol, and the protocol determines the form of `settings` (2.1.3).
 
-1. **Pass**: pass traffic to another proxy node, in a proxy protocol such as `vless`.
-2. **SHOOT / SNED**: Connect traffic to the destination directly (`freedom`).
-3. **DROP**: Banish the traffic to the shadow realm for good(`blackhole`).
+The protocols fall into three main groups:
 
-An outbound has exactly one protocol, and it decides the shape of `settings` (2.1.3) that follows.
+1. **Relay:** the connection is relayed through another proxy node, in a proxy protocol such as `vless`. Data flows in both directions. A proxy protocol has two ends: an outbound that sends data in it, and a matching inbound that accepts it. In Jerry's chain these are the client's outbound and the server's inbound (1.3).
+2. **Connect:** the connection is made directly to the destination (`freedom`).
+3. **Drop:** the connection is discarded (`blackhole`).
 
-**Jerry sets:** `freedom`. Freedom connects directly to the destination. On the server that is the last link: the traffic has already come through the tunnel; server just needs to proxy it to the open internet.
+**Choice and Rationale**
+`protocol`: `freedom`
 
-The client's outbound uses `vless` instead, since it is the other end of the server's inbound (see 1.3).
+Freedom connects directly to the destination. On the server this is the last link of the chain: the traffic has already passed through the tunnel, and the server only has to forward it to the open internet.
+
+The client's outbound uses `vless` instead, because it is the other end of the server's inbound (1.3).
 
 *FYI:*
 
-The manual lists thirteen outbound protocols. They fall into groups by what the outbound does:
+The manual lists thirteen outbound protocols. I grouped them by what the outbound does with a connection below:
 
 | What the outbound does with a connection         | Protocols                                                                                     |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Hands it to another proxy node                   | `vless`, `vmess`, `trojan`, `shadowsocks`, `socks`, `http`, `wireguard`, `hysteria`, `masque` |
+| Relays it through another proxy node             | `vless`, `vmess`, `trojan`, `shadowsocks`, `socks`, `http`, `wireguard`, `hysteria`, `masque` |
 | Connects directly to the destination             | `freedom`                                                                                     |
 | Drops it                                         | `blackhole`                                                                                   |
 | Handles DNS queries that routing sends to it     | `dns`                                                                                         |
 | Sends it back into routing, without leaving Xray | `loopback`                                                                                    |
 
-- **Note:** the `dns` outbound is not the `dns` module (see 3). The module resolves names for Xray itself. The outbound is a place routing can send a client's DNS traffic to. Jerry does not use it.
+- **Note:** the `dns` outbound is not the `dns` module (3). The module resolves names for Xray itself. The outbound is a destination to which routing can send a client's DNS traffic. Jerry does not use it.
 
 ##### 2.1.3 `settings`
 

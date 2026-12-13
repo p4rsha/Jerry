@@ -19,9 +19,8 @@ MAN_EX_LST: list[str] = ["courier.push.apple.com", "Mijia Cloud", "dlg.io.mi.com
 INB_DOM_EX: list[str] = stub_exlist_builder(x,y)
 
 
-
-
 # outbound
+OUT_FIR_PROT: str = 'freedom'
 
 
 # routing
