@@ -129,42 +129,28 @@ Fields Jerry does not write: `sendThrough` and `tag` (the defaults apply), and `
 
 **Why Jerry uses it:** A server with no outbound has nowhere to send the client's traffic. Freedom is also where the server refuses connections to Iranian IP addresses (see 2.1.3.4).
 
-##### 3. `dns`
-
-> TODO: check. This entry is a stub, written before the `dns` manual page was read in full.
-
 [DnsObject](https://xtls.github.io/en/config/dns.html)
 
-The `dns` module is Xray's built-in DNS: it is Xray's way of resolving a domain name to an IP address.
-
-**Note.** From what I could tell, Xray's dns runs like a function call. Another module has to ask it to resolve a name for it to kick in. In Jerry's starter config (where the client's own DNS answer is discarded and the server resolves the name itself), two modules make that call:
-
-1. **`routing`** -> Routing makes the call for every connection whose destination is a name, checks the answer against the Iranian IPs in the geo file, and routes to Blackhole if a match is found, else to Freedom.
-2. **`outbounds`** -> Routing passes the name to Freedom, then Freedom calls dns to grab the IP and send it out.
+The `dns` module is Xray's built-in resolver: it turns a domain name into IP addresses. It does nothing by itself. Another part of the config has to ask it, and in Jerry's starter config one part does: the Freedom outbound, before it connects to a destination that is a name.
 
 The path of a connection whose destination is a name:
 
 ```text
 inbound    sniffing reads the name from the client's first bytes and sets it as the destination
-routing    asks dns for the IP and compares it with the list of Iranian addresses
-             Iranian      -> Blackhole, the connection is closed
-             not Iranian  -> Freedom, the default outbound
-Freedom    asks dns for the same name and connects to the IP it receives
+Freedom    asks dns for the name, checks the addresses against its rules, and connects
 ```
 
-Routing only selects the outbound and never changes the destination, so Freedom receives the name and resolves it again. The dns module caches answers by default, so the second call is expected to be answered from the cache.
-
-A destination given as an IP address needs no lookup at either step.
+A destination given as an IP address needs no lookup.
 
 Without this module, Xray uses the server's system DNS.
 
-| Field     | What it configures                                                        |
-| --------- | ------------------------------------------------------------------------- |
-| `servers` | The DNS servers the module queries. Jerry sets one, supplied by the user. |
+| Field     | What it configures                                                                                 |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| `servers` | The DNS servers the module queries. Jerry writes two entries, both for the user's NextDNS profile. |
 
-Fields left at their defaults: `hosts`, `script`, `clientIp`, `queryStrategy`, `disableCache`, `serveStale`, `serveExpiredTTL`, `disableFallback`, `disableFallbackIfMatch`, `enableParallelQuery`, `useSystemHosts`, `tag`.
+Fields Jerry does not write: `hosts`, `script`, and the ten remaining fields. The defaults apply.
 
-**Why Jerry uses it:** So that domain names are resolved on the server, by a resolver the user chose, and so that the routing rule that refuses Iranian IPs can check a destination given as a name. I personally prefer to force DoH at the egress rather than configuring DHCP and DNS across all devices, so I went with this design.
+**Why Jerry uses it:** So that domain names are resolved on the server, by a resolver the user chose. I personally prefer to force DoH at the egress rather than configuring DHCP and DNS across all devices, so I went with this design.
 
 ## Detailed Documentation
 
@@ -1938,13 +1924,17 @@ The default applies: no script, so the built-in flow runs. Jerry has two entries
 
 The list of resolvers the module may ask. They are asked in order: the first one gets the question, and the next one is asked only when the one before gave no usable answer.
 
-**Jerry sets:**
+**Choice and Rationale**
+`servers`: two entries
 
 ```jsonc
-"servers": [
-  "https+local://dns.nextdns.io/<ID>",
-  "quic+local://<ID>.dns.nextdns.io"
-]
+{
+  // Not valid JSON: the numbers are for reference only.
+3.3       "servers": [
+            "https+local://dns.nextdns.io/<ID>",
+            "quic+local://<ID>.dns.nextdns.io"
+          ]
+}
 ```
 
 `<ID>` is the user's NextDNS profile ID. It's mandator (I'm already scope creeped out the wazoo, just put the `ID` in the bag little bro)
@@ -1974,11 +1964,9 @@ With NextDNS, every kind can use a profile. What differs is how NextDNS learns w
 
 - **Why not a second service as the cushion:** Good point. You probably should. If you know the DNS sends back an IP for sure (not blocking via answering "no such name" or leaving the query hanging, which would prompt Xray to use the fallback and render privacy focus feature of DNS useless), it'd be better to have a fallback of `https+local://1.1.1.1/dns-query` or `https+local://8.8.8.8/dns-query` so your server does not shit the bed if NextDNS happens to be down. I just CBA to check, this is good enough for me.
 
-- **Why `+local`:** so the query does not go through routing. with this in, the query is sent straight out, which the manual calls generally suitable for a server. In this mode, according to the manual, the resolver's own name is looked up by the operating system, so reaching the resolver does not need the module itself, and no loop can form (see 2.1.5.1).
+- **Why `+local`:** in this form the query does not pass through routing and Jerry's Freedom outbound. Xray sends it out directly, which the manual calls generally suitable for a server. It also prevents a lookup loop. Both entries name the resolver by a domain name. Without `+local`, the query would leave through Freedom, and Freedom's `Force` strategy (see 2.1.5.1) would hand the resolver's own name back to this module. With `+local`, according to the manual, that name is resolved by the operating system.
 
 - **When neither entry answers:** The VPN explodes for anything that has a name. Freedom is set to `Force`, so the connection is not made (see 2.1.5.1).
-
-> TODO (build day): on a fresh server, confirm that the first lookup succeeds, and that a name blocked in the profile stays blocked.
 
 *FYI:*
 
@@ -1993,6 +1981,6 @@ With NextDNS, every kind can use a profile. What differs is how NextDNS learns w
 | `"localhost"`                       | the machine's own DNS settings are used | -               |
 | `"fakedns"`                         | the FakeDNS feature is used             | -               |
 
-- **How long before the next entry is asked:** according to the manual, a server gets 4 seconds by default before it counts as failed.
-- **Entries that go through routing:** the manual warns that a server given by name can then cause a lookup loop, and suggests a `hosts` entry for it (see 3.1). Jerry's entries are both `+local`.
-- **An entry can also be an object** with settings of its own, such as the names it is preferred for. Jerry uses the string form only.
+- **How long before the second entry is asked:** according to the manual, a server gets 4 seconds by default before it counts as failed.
+
+- **Names that the profile blocks:** the resolver is expected to answer such a name with the unspecified address, `0.0.0.0`. That counts as an answer, so the second entry is not asked, and Freedom then refuses the connection (see 2.1.3.4, rule 2).

@@ -24,6 +24,7 @@
 1. The IP address of the server
 2. The decoy website -- Make sure a big fat warning on the target input thing is displayed regarding the ASN point.
 3. Jerry must take the name from the decoy website user input, and also place it in names form the server. The URI part, is taken care of from the target earlier.
+4. Dns servers is also user input
 
 
 ### generate_values
@@ -75,6 +76,8 @@ When to build it: not decided. Until then, tests are collected here as the walk 
 1. UDP and the Iran rule (README 2.1.3.4): send one UDP flow whose first packet goes to a non-Iranian address and whose later packet goes to an Iranian address. Confirm that the later packet is blocked by `finalRules`.
 
 2. Names blocked by the resolver (README 2.1.3.4, rule 2): through the tunnel, request a name that the NextDNS profile blocks. Confirm three things. (a) The resolver answers with `0.0.0.0`. (b) The connection is refused and closed at once. (c) With rule 2 removed from the config, the same request is still refused by Freedom's built-in default, after the 30 to 90 second hold.
+
+3. First lookup on a fresh server (README 3.3): after the install, request a name through the tunnel and confirm that the lookup succeeds through the first entry. Then make the first entry unreachable and confirm that the second entry answers.
 
 
 #### 1. Version Checker
