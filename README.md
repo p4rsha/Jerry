@@ -1241,6 +1241,10 @@ The default applies: no mask, so the TCP payload begins with REALITY's TLS recor
 | `proxy-protocol` | On an inbound, requires the peer to send a PROXY protocol header.                                     | Jerry's clients connect directly. No proxy stands in front of the server.         |
 | `filter`         | Allows or blocks connections by source IP address.                                                    | Jerry does not restrict clients by address.                                       |
 
+
+*Note:*
+> The `proxy-protocol` mask is not part of Xray v26.11.9, the release Jerry V1 is built for. It is on Xray's `main` branch and arrives with the next release (see 2.1.3). Delete this note once that release is out.
+
 The `udp` masks and `quicParams` do not apply: RAW runs over TCP, and `quicParams` tunes QUIC in XHTTP H3, Hysteria and MASQUE H3.
 
 *FYI:*
@@ -1743,7 +1747,7 @@ Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
 
 
 ---
-**Staged for the next Xray release.** When it ships: delete the text above, from "With `freedom` as the protocol" down to the end of the skeleton, then delete this line and the triplle dashes.
+**Staged for the next Xray release.** Jerry V1 follows the current version, which comes after this block. When the release ships: delete the current version, from the second "With `freedom` as the protocol" down to the end of its skeleton, then delete this line and the three `---` lines.
 
 With `freedom` as the protocol, `settings` has three fields:
 
