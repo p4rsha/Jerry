@@ -1910,7 +1910,6 @@ All conditions of a rule have to fit. A condition that is left out places no res
 
 - **Why a second guard, when routing already has one:** routing sends Iranian destinations to Blackhole (see 4). For TCP that is enough: one connection has one destination, and routing checks it. UDP is different. One UDP flow can send packets to many destinations, and routing is expected to judge the flow **once**, when it starts, on its first destination. A later packet to another address is not looked at again. According to the manual, `finalRules` is matched for every UDP packet, on sending and on receiving. Example: a call that starts at a server abroad and then sends packets straight to a peer inside Iran.
 - **It is not an idle entry:** Vision only blocks UDP to port 443 on the client (see 1.4.2). All other UDP traffic reaches Freedom.
-- **It also closes a smaller gap:** routing checks the IP address from its own lookup, and Freedom connects with the answer to a second lookup (see 3). Here the check is made on the addresses Freedom is about to connect to, and again on the one it has connected to. The two lookups normally agree, because the answer is cached.
 
 *Note:*
 > This frame describes Xray v26.11.9, the release Jerry V1 is built for. The online manual already describes the next release, in which this field is called `firewall`.
