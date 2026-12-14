@@ -117,24 +117,17 @@ Array of [OutboundObject](https://xtls.github.io/en/config/outbound.html)
 
 An outbound is the server's end of the link with the open internet. It defines how the server sends the client's traffic on to its destination.
 
-`outbounds` is an array, where **the order matters**: the first outbound is the default, used whenever no routing rule selects another. Jerry's starter config has two:
+`outbounds` is an array, and its first item is the default outbound. Jerry's starter config has one: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html). It connects directly to the destination and relays data in both directions. Every connection leaves through it.
 
-- [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html), first in the list. It connects directly to the destination and relays data in both directions.
-- [Blackhole](https://xtls.github.io/en/config/outbounds/blackhole.html). It drops whatever is sent to it. The routing module uses it to refuse traffic. You can think of it as sending select connections to Sagittarius A\*: it's gone and done (the connection closes right away).
+| Field            | What it configures                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `protocol`       | The protocol of the outbound: `freedom`.                                                                       |
+| `settings`       | The options of that protocol. For Freedom, this is where the rule that blocks Iranian IP addresses is written. |
+| `streamSettings` | The transport configuration of the outbound. For Freedom, this is where domain name resolution is set.         |
 
-| Field                  | What it configures                                                                                  |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `sendThrough`          | Which of the server's own IP addresses outgoing traffic leaves from.                                |
-| `protocol`, `settings` | The kind of outbound, and that protocol's options.                                                  |
-| `tag`                  | A name for this outbound, so that other modules can refer to it.                                    |
-| `streamSettings`       | The transport configuration for this outbound. For Freedom, this is where domain resolution is set. |
+Fields Jerry does not write: `sendThrough` and `tag` (the defaults apply), and `targetStrategy` (does not apply to Freedom).
 
-Fields Jerry does not write: `sendThrough` (the default applies) and `targetStrategy` (does not apply to Freedom). `tag` is written on Blackhole only.
-
-**Why Jerry uses it:** A server with no outbound has nowhere to send the client's traffic.
-
-1. Freedom: the edge that handles server -> internet.
-2. Blackhole: the server refuses to open connections to Iranian IPs.
+**Why Jerry uses it:** A server with no outbound has nowhere to send the client's traffic. Freedom is also where the server refuses connections to Iranian IP addresses (see 2.1.3.4).
 
 ##### 3. `dns`
 

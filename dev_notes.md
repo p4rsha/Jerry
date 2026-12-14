@@ -56,6 +56,8 @@ Questions that reading can answer, to make sure a ruling is solid.
 - when the `dns` section (3) is written, check the manual's loop warning. Reaching the resolver must not require resolving the resolver's own name through itself.
 
 
+- Geodata file: the `finalRules` rule (README 2.1.3.4) reads `geoip:ir` from `geoip.dat`. The file ships in every Xray release package and must be in Xray's resource directory on the server. Jerry does not write the `geodata` module, so nothing refreshes the file while Xray runs. Build time: confirm the file is present after the install. V2: decide how the file is kept current.
+
 
 In V2 -> box exists, so , no need to install on local as well.
 In V1 -> need a work around
