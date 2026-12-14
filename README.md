@@ -1940,7 +1940,6 @@ Nothing in Jerry's config refers to Freedom by name. Freedom is the first outbou
 *FYI:*
 
 - **Uniqueness:** a tag that is not empty must be unique among all tags, inbound and outbound.
-- **The outbound that does get pointed at:** Blackhole. Jerry's routing rule names it with `outboundTag` (see 2.2.3 and 4).
 - **In the access log:** when the access log is on, Xray adds the outbound's tag to each line. With no tag here, a connection that leaves through Freedom shows no outbound name, and a refused connection shows Blackhole's tag.
 
 ##### 2.1.5 `streamSettings`
