@@ -1949,18 +1949,24 @@ Manual: [Transport](https://xtls.github.io/en/config/transport.html)
 
 The transport configuration of this outbound. It is the same object as on the inbound (1.5), but on Freedom most of it has no use. On the inbound, the other end is Jerry's client, and the two ends have to agree on a method and a security layer. On Freedom, the other end is an ordinary destination on the open internet, and nothing is agreed with it. According to the manual, only `sockopt` is available for a direct outbound such as Freedom.
 
+*Note:*
+> `finalmask` is an exception to that sentence. Some of its masks need no agreement with the other end, `fragment` for example, so they also work on Freedom. Xray v26.11.9 itself directs users of Freedom's deprecated `fragment` setting to `streamSettings.finalmask.tcp`. Jerry writes no mask here.
+
 | Part of `streamSettings`    | On the inbound (1.5)   | On Freedom                      |
 | --------------------------- | ---------------------- | ------------------------------- |
 | `method` and its settings   | `raw`                  | not available                   |
 | `security` and its settings | `reality`              | not available                   |
-| `finalmask`                 | `{}`                   | not available                   |
+| `finalmask`                 | `{}`                   | not written (no mask)           |
 | `sockopt`                   | `tcpcongestion`: `bbr` | `domainStrategy`: `ForceIPv4v6` |
 
 ```jsonc
 {
   // Not valid JSON: the numbers are for reference only.
 2.1.5       "streamSettings": {
-2.1.5.1       "sockopt": {
+           // method:                        not written, does not apply to Freedom,
+           // security:                      not written, does not apply to Freedom,
+           // finalmask(firewall):           not written, the default {} applies,
+2.1.5.1       "sockopt": { 
                 "domainStrategy": "ForceIPv4v6"
               }
             }

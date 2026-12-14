@@ -80,7 +80,7 @@ class Sniffing(StrEnum):
 class Outbound(StrEnum):
     PROTOCOL = "protocol"                # 2.1.2 and 2.2.1
     SETTINGS = "settings"                # 2.1.3 and 2.2.2 (B? on Blackhole)
-    TAG = "tag"                          # 2.1.4 and 2.2.3
+    TAG = "tag"                          # 2.2.3
     STREAM_SETTINGS = "streamSettings"   # 2.1.5  Freedom only
 
 
@@ -92,8 +92,8 @@ class FreedomSettings(StrEnum):
     
 
 
-# One item of "finalRules" (2.1.3.4)
-class FinalRule(StrEnum):
+# One item of "fireWall" (2.1.3.4) #using new naming scheme
+class FireWall(StrEnum):
     ACTION = "action"
     IP = "ip"
 
@@ -128,6 +128,12 @@ class RoutingRule(StrEnum):
     IP = "ip"
     OUTBOUND_TAG = "outboundTag"
     RULE_TAG = "ruleTag"
+
+
+
+
+####################################################################################
+
 
 
 class Unusded(StrEnum):
