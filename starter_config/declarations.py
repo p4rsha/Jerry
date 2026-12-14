@@ -26,7 +26,6 @@ FRW_IP: list[str] = ["geoip:ir"]      #using the new name
 OUT_SOC_OPT_DS: str = 'ForceIPv4v6'
 
 
-# routing
 
 # dns
 
@@ -39,7 +38,6 @@ OUT_SOC_OPT_DS: str = 'ForceIPv4v6'
 
 # outbound
 
-# routing
 
 # dns
 

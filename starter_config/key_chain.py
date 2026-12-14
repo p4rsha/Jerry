@@ -20,7 +20,6 @@ class Outer(StrEnum):
     INBOUNDS = "inbounds"    # 1
     OUTBOUNDS = "outbounds"  # 2
     DNS = "dns"              # 3
-    ROUTING = "routing"      # 4
 
 
 # ###### 1. INBOUNDS ######
@@ -103,53 +102,3 @@ class FireWall(StrEnum):
 class Dns(StrEnum):
     SCRIPT = "script"     # 3.2  B?
     SERVERS = "servers"   # 3.3  the items are plain strings, so no class for them
-
-
-# ###### 4. ROUTING ######
-
-class Routing(StrEnum):
-    DOMAIN_STRATEGY = "domainStrategy"   # 4.1
-    RULES = "rules"                      # 4.2
-
-
-# One item of "rules" (4.2)
-class RoutingRule(StrEnum):
-    IP = "ip"
-    OUTBOUND_TAG = "outboundTag"
-    RULE_TAG = "ruleTag"
-
-
-
-
-####################################################################################
-
-
-
-class Unusded(StrEnum):
-    LISTEN = "listen"                                  # 1.1
-    METHOD = "method"                                  # 1.5.1
-    RAW_SETTINGS = "rawSettings"                       # 1.5.2
-    ACCEPT_PROXY_PROTOCOL = "acceptProxyProtocol"      # 1.5.2.1
-    HEADER = "header"                                  # 1.5.2.2  
-    TYPE = "type"                                      # 1.5.2.2.1 
-    SHOW = "show"                                      # 1.5.4.1
-    XVER = "xver"                                      # 1.5.4.3
-    MIN_CLIENT_VER = "minClientVer"                    # 1.5.4.6   
-    MAX_CLIENT_VER = "maxClientVer"                    # 1.5.4.7   
-    MAX_TIME_DIFF = "maxTimeDiff"                      # 1.5.4.8   
-    MLDSA65_SEED = "mldsa65Seed"                       # 1.5.4.10  
-    LIMIT_FALLBACK_UPLOAD = "limitFallbackUpload"      # 1.5.4.11
-    LIMIT_FALLBACK_DOWNLOAD = "limitFallbackDownload"  # 1.5.4.12
-    AFTER_BYTES = "afterBytes"                         # inside 1.5.4.11 and 1.5.4.12
-    BYTES_PER_SEC = "bytesPerSec"                      # inside 1.5.4.11 and 1.5.4.12
-    BURST_BYTES_PER_SEC = "burstBytesPerSec"           # inside 1.5.4.11 and 1.5.4.12
-    FINALMASK = "finalmask"                            # 1.5.5
-    TAG = "tag"                                        # 1.6
-    METADATA_ONLY = "metadataOnly"                     # 1.7.3
-    IPS_EXCLUDED = "ipsExcluded"                       # 1.7.5
-    ROUTE_ONLY = "routeOnly"                           # 1.7.6
-    SEND_THROUGH = "sendThrough"                       # 2.1.1
-    USER_LEVEL = "userLevel"                           # 2.1.3.2 
-    PROXY_PROTOCOL = "proxyProtocol"                   # 2.1.3.3  staged to move into this outbound's streamSettings.finalmask
-    NETWORK = "network"                                # 2.1.3.4 -- inside finalRules / firewall 
-    
