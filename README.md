@@ -143,7 +143,7 @@ An outbound is the server's end of the link with the open internet. It defines h
 | `tag`                  | A name for this outbound, so that other modules can refer to it.                                    |
 | `streamSettings`       | The transport configuration for this outbound. For Freedom, this is where domain resolution is set. |
 
-Field Jerry does not set: `targetStrategy` (does not apply to Freedom).
+Fields Jerry does not write: `sendThrough` (the default applies) and `targetStrategy` (does not apply to Freedom). `tag` is written on Blackhole only.
 
 **Why Jerry uses it:** A server with no outbound has nowhere to send the client's traffic.
 
@@ -1965,8 +1965,8 @@ The transport configuration of this outbound. It is the same object as on the in
 2.1.5       "streamSettings": {
            // method:                        not written, does not apply to Freedom,
            // security:                      not written, does not apply to Freedom,
-           // finalmask(firewall):           not written, the default {} applies,
-2.1.5.1       "sockopt": { 
+           // finalmask:                     not written, the default {} applies,
+           // 2.1.5.1       "sockopt": { 
                 "domainStrategy": "ForceIPv4v6"
               }
             }
@@ -1975,23 +1975,29 @@ The transport configuration of this outbound. It is the same object as on the in
 
 ###### 2.1.5.1 `sockopt`
 
-> `sockopt`: `{ "domainStrategy": "ForceIPv4v6" }`. Names are resolved by Xray's `dns` module, IPv4 first. If the lookup fails, the connection is not made.
+> `sockopt`: `{ "domainStrategy": "ForceIPv4v6" }`. Names are resolved by Xray's `dns` module, IPv4 first. If the module returns no result, the connection is not established, and there is no fallback to the operating system's resolver.
 
 Xray's interface to socket options, plus a few connection settings of its own (see 1.5.6 for the full picture). On Freedom, one of those settings carries part of Jerry's design: `domainStrategy`.
 
-Sniffing has turned the destination into a name (see 1.7). Freedom holds that name and needs an IP address to connect to. `domainStrategy` decides who does the lookup, which kind of address is asked for, and what happens when the lookup fails. The value has two parts, a first word and an ending.
+#V2_Note
+> Perhaps, V2 should set this as Use . People can : turn it off , or prefer ( if provided , good ), or force, which then would require valid ish dns input. V1, has force option with nothing checking if the user messed up or not.
 
-**Jerry sets:** `"ForceIPv4v6"`, and no other `sockopt` field.
+A destination reaches Freedom as an IP address or as a name. For a name, Freedom needs an IP address to connect to. `domainStrategy` decides who does the lookup, which address family is asked for, and what happens when the lookup fails. The value has two parts, a first word and an ending.
+
+| Destination at Freedom                                                                         | `domainStrategy`  |
+| ---------------------------------------------------------------------------------------------- | ----------------- |
+| An IP address: no name was sniffed, or the sniffed name is on the exclusion list (see 1.7.4).  | Does not act.     |
+| A name.                                                                                        | Does the lookup.  |
+
+**Choice and Rationale**
+`sockopt`: `{ "domainStrategy": "ForceIPv4v6" }`
+
+One field is written, `domainStrategy`, with the value `ForceIPv4v6`. The other fields are not written, so each keeps its default.
 
 - **Why `Force`:** Jerry's design is that the server resolves names itself, through the resolver the user chose (see 3). With `Force`, a name is resolved by the `dns` module or the connection is not made. With `Use`, a failed lookup would fall back to the operating system's resolver, which is whatever the hosting provider set up, and nothing would show that it happened.
-
-- **The price:** while the `dns` module cannot get an answer, every connection whose destination is a name fails. Jerry accepts that. It lists two entries for one NextDNS profile and no other service (see 3.3), so that as long as the VPN is connected, every lookup goes through the resolver the user chose.
-
+- **The price:** while the `dns` module cannot get an answer, every connection whose destination is a name fails. Jerry accepts that risk. It lists two entries for one NextDNS profile and no other service (see 3.3), so that as long as the VPN is connected, every lookup goes through the resolver the user chose.
 - **Why `IPv4v6`:** IPv4 first, and IPv6 only for a name that has no IPv4 address. A server may have no working IPv6, and with `IP` the randomly picked answer could be an address the server cannot reach. Refusing IPv6 altogether would break names that only have IPv6 addresses, for almost no gain.
-
 - **Why not `AsIs`:** it is the default, and it hands the name to the operating system's resolver. That resolver is not the one the user chose.
-
-> TODO: when the `dns` section (3) is written, check the manual's loop warning. Reaching the resolver must not require resolving the resolver's own name through itself.
 
 *FYI:*
 
@@ -2003,14 +2009,21 @@ Sniffing has turned the destination into a name (see 1.7). Freedom holds that na
 
 | Ending   | Which addresses are asked for                                           |
 | -------- | ----------------------------------------------------------------------- |
-| `IP`     | Both kinds. One of the answers is picked at random.                     |
+| `IP`     | Both address families. One of the answers is picked at random.          |
 | `IPv4`   | IPv4 only.                                                              |
 | `IPv6`   | IPv6 only.                                                              |
 | `IPv4v6` | IPv4 first. IPv6 only when the IPv4 lookup returns an error or nothing. |
 | `IPv6v4` | IPv6 first. IPv4 only when the IPv6 lookup returns an error or nothing. |
 
-- **Not routing's `domainStrategy`:** the two fields share a name and do different jobs. Routing's decides whether routing looks a name up for its own rules (see 4). This one decides how Freedom gets the address it connects to.
-- **`dns.queryStrategy` can narrow it further:** the `dns` module has a setting of its own for which kinds of address it looks up. A kind is only looked up when both settings allow it. The manual's example: with `queryStrategy` set to `UseIPv4` in the `dns` module, `UseIP` here behaves like `UseIPv4`. Jerry leaves `queryStrategy` at its default (see 3), so nothing is narrowed.- **The other `sockopt` fields:** they are listed in the table in 1.5.6. Jerry sets none of them on Freedom.
+- **No second try on the other family:** with `IPv4v6`, the switch to IPv6 happens at the lookup only. If an IPv4 address is found and the connection to it fails, IPv6 is not tried.
+
+- **Scope of `Force`:** name resolution has two fallback stages. The first is the `dns` module's own failover: by default it queries its configured servers sequentially and moves to the next server only when the current one fails (see 3). The second is the fallback to the operating system's resolver, which applies when the `dns` module returns no result. `Force` disables only the second stage. Failover between the configured servers is unaffected.
+
+- **Distinct from `routing.domainStrategy`:** the two fields have the same name and different functions. `routing.domainStrategy` (see 4.1) determines whether routing resolves a domain name in order to evaluate its IP-based rules. `sockopt.domainStrategy` determines how Freedom resolves the destination name to the address it connects to.
+
+- **Interaction with `dns.queryStrategy`:** the `dns` module has its own setting for the address families it resolves. According to the manual, the two settings are combined as an intersection: an address family is resolved only if both settings allow it. The manual's example: with `"queryStrategy": "UseIPv4"` in the `dns` module, `UseIP` in this field behaves like `UseIPv4`. Jerry leaves `queryStrategy` at its default (see 3), so it places no restriction on this field.
+
+- **Remaining `sockopt` fields:** the full list is in the table in 1.5.6. Jerry writes none of them on Freedom.
 
 ##### 2.1.6 `targetStrategy`
 

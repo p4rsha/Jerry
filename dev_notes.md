@@ -36,6 +36,12 @@ Questions that reading can answer, to make sure a ruling is solid.
 
 ### other
 
+- On the set-up ... maybe warn the user about the DNS enforcement ? I dk, maybe premature, cuz no DNS configured yet. 
+
+- when the `dns` section (3) is written, check the manual's loop warning. Reaching the resolver must not require resolving the resolver's own name through itself.
+
+
+
 In V2 -> box exists, so , no need to install on local as well.
 In V1 -> need a work around
 
