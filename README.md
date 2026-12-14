@@ -72,7 +72,7 @@ With the starter config, Jerry writes the server config and produces the matchin
 *Warning:*
 > It goes without saying, but, **DO NOT SELF LEAK YOUR SHIT BY USING ONLINE QR GENERATORS OR URI PARSERS**.
 
-Jerry's starter config uses four of the 15 modules. They are numbered below in the order this section covers them.
+Jerry's starter config uses three of the 15 modules. They are numbered below in the order this section covers them.
 
 ```jsonc
 {
@@ -82,20 +82,6 @@ Jerry's starter config uses four of the 15 modules. They are numbered below in t
 1.  "inbounds": [],
 2.  "outbounds": [],
 3.  "dns": {},
-4.  "routing": {},
-
-// Left out to default
-5.  "geodata": {},
-6.  "log": {},
-7.  "env": {},
-8.  "api": {},
-9.  "policy": {},
-10. "stats": {},
-11. "fakedns": {},
-12. "metrics": {},
-13. "observatory": {},
-14. "burstObservatory": {},
-15. "version": {}
 }
 ```
 
@@ -186,135 +172,6 @@ Without this module, Xray uses the server's system DNS.
 Fields left at their defaults: `hosts`, `script`, `clientIp`, `queryStrategy`, `disableCache`, `serveStale`, `serveExpiredTTL`, `disableFallback`, `disableFallbackIfMatch`, `enableParallelQuery`, `useSystemHosts`, `tag`.
 
 **Why Jerry uses it:** So that domain names are resolved on the server, by a resolver the user chose, and so that the routing rule that refuses Iranian IPs can check a destination given as a name. I personally prefer to force DoH at the egress rather than configuring DHCP and DNS across all devices, so I went with this design.
-
-#### Modules left out
-
-*Disclaimer:*
-> I did not read the manuals on these keys myself, it's a synthesis by AI. It's basically my 受け売り of what an LLM told me, so refer to it at your own risk.
-
-##### 5. `geodata`
-
-> TODO: check. This entry is a stub. The `geodata` manual page has not been read in full, and its values are not decided.
-
-[GeodataObject](https://xtls.github.io/en/config/geodata.html)
-
-The `geodata` module keeps Xray's geodata files up to date. On a schedule, it downloads new copies of the files and reloads them, without restarting Xray. These files hold the address lists that rules such as `geoip:ir` read. Without this module, the files stay as they were when Xray was installed.
-
-| Field    | What it configures                                                               |
-| -------- | -------------------------------------------------------------------------------- |
-| `cron`   | The schedule, as a cron expression. Without it, no scheduled task runs.          |
-| `assets` | The files to download and replace, each with a download address and a file name. |
-
-Fields Jerry does not set: `outbound` (the outbound used for the downloads; when left out, they follow the routing rules).
-
-**Why Jerry uses it:** So that the Iran address list read by the routing rule stays current while the server is running.
-
-> TODO: choose the schedule and the download source.
->
-> TODO: the manual warns against using this module on low-memory devices. Check it on the smallest server Jerry targets.
-> TODO: `assets` can only replace files that already exist. Confirm the installer has placed `geoip.dat` before the first scheduled run.
-
-##### 6. `log`
-
-[LogObject](https://xtls.github.io/en/config/log.html)
-
-**What it does:** Controls how Xray writes its two logs: the access log, which records connections, and the error log, which records problems. Each can be sent to a file, sent to standard output, or turned off.
-
-**Left out, so the defaults apply:** Both logs are written to standard output, which the system journal collects when Xray runs as a service. The error log records warnings and errors. The access log is on.
-
-**Why Jerry leaves it out:** The defaults need no setup, which keeps the starter config small. The journal limits its own size, so there are no log files to rotate. A Jerry server is supposed to be short-lived, so the connection records do not outlive it. To keep no connection records at all, add the module with `"access": "none"`.
-
-> TODO: confirm on a real server that Xray starts with `log` left out and that its output reaches the journal.
-
-##### 7. `env`
-
-[EnvObject](https://xtls.github.io/en/config/env.html)
-
-**What it does:** Sets environment variables for the Xray process from inside the config file. These variables adjust low-level behavior, such as where Xray looks for its data files and how it sizes its buffers.
-
-**Left out, so the defaults apply:** Xray sets no variables of its own. It runs with its built-in low-level settings, plus whatever the service that starts it already provides.
-
-**Why Jerry leaves it out:** These are low-level settings for special cases. The one that matters to Jerry, the location of the geodata files, already matches where the installer puts them.
-
-##### 8. `api`
-
-[ApiObject](https://xtls.github.io/en/config/api.html)
-
-**What it does:** Opens a remote-control interface to the running Xray. Another program can use it to add or remove users, inbounds, outbounds and routing rules, and to read traffic statistics, all without restarting Xray.
-
-**Left out, so the defaults apply:** No interface is opened. The only way to change the server is to edit the config and restart Xray.
-
-**Why Jerry leaves it out:** It exists for tools that manage many users on a long-running server. A Jerry server has one user and a config that is written once. Leaving it out also means one less service listening on the server.
-
-##### 9. `policy`
-
-[PolicyObject](https://xtls.github.io/en/config/policy.html)
-
-**What it does:** Sets rules per user level: how long a connection may take to set up, how long it may sit idle before it is closed, how much is buffered, and whether traffic is counted. Every user and every outbound carries a level number, and that number selects which set of rules applies.
-
-**Left out, so the defaults apply:** Every connection gets Xray's default limits, for example 60 seconds to complete a handshake and 300 seconds of idle time.
-
-**Why Jerry leaves it out:** It tunes how connections behave and has little to do with getting past DPI. Jerry's starter config is meant someone using xray for personal VPN, so has one user at level 0. If you wanna charge someone for open source code, you've come to the wrong repo.
-
-##### 10. `stats`
-
-[StatsObject](https://xtls.github.io/en/config/stats.html)
-
-**What it does:** Switches on Xray's internal traffic counters, which add up the bytes sent and received per user, per inbound and per outbound. It has no settings of its own: the `policy` module chooses what is counted, and the `api` module is how the numbers are read out.
-
-**Left out, so the defaults apply:** Nothing is counted.
-
-**Why Jerry leaves it out:** Jerry prefers counting with his fingers.
-
-##### 11. `fakedns`
-
-[FakeDnsObject](https://xtls.github.io/en/config/fakedns.html)
-
-**What it does:** Answers DNS questions with made-up IP addresses from a reserved range, and remembers which name each made-up address stands for. When a connection to one of those addresses arrives, Xray translates it back into the name. It is used on the client side, with TUN or transparent proxy setups, where the name would otherwise be lost.
-
-**Left out, so the defaults apply:** No made-up addresses are handed out. Names are learned by sniffing instead.
-
-**Why Jerry leaves it out:** The server learns names by sniffing, which is enough.
-
-##### 12. `metrics`
-
-[MetricsObject](https://xtls.github.io/en/config/metrics.html)
-
-**What it does:** Serves Xray's internal numbers (traffic counters, and memory and performance profiles) at a web address, so that a monitoring tool can read them and draw graphs.
-
-**Left out, so the defaults apply:** No such address is served.
-
-**Why Jerry leaves it out:** It is for watching a long-running server on a dashboard.
-
-##### 13. `observatory`
-
-[ObservatoryObject](https://xtls.github.io/en/config/observatory.html)
-
-**What it does:** Tests a set of outbound proxies at a fixed interval to see which are reachable and how quickly they respond. Other parts of Xray, such as the balancers in `routing`, use the results to pick an outbound.
-
-**Left out, so the defaults apply:** No outbound is tested.
-
-**Why Jerry leaves it out:** It is for configs that choose between several outbound proxies. Jerry's server has a single way out to the internet and does not use balancers.
-
-##### 14. `burstObservatory`
-
-[BurstObservatoryObject](https://xtls.github.io/en/config/observatory.html)
-
-**What it does:** The same job as `observatory`, with the tests spread over random moments so that they are harder to recognize as a pattern. A config uses one of the two, not both.
-
-**Left out, so the defaults apply:** No outbound is tested.
-
-**Why Jerry leaves it out:** The same reason as `observatory`.
-
-##### 15. `version`
-
-[Configuration overview](https://xtls.github.io/en/config/)
-
-**What it does:** States which Xray versions may run this config, as a lowest and a highest version. It exists for shared configs, so that one does not run by accident on a version it was not written for.
-
-**Left out, so the defaults apply:** No version check is made. The config runs on whatever Xray is installed.
-
-**Why Jerry leaves it out:** Well , basically because I ran out of time for V.1. Jerry uses PQ encryption, so, setting appropriate min version would be the smart thing to do. BUT , it's taking me forever to get this out, so shipping without it.
 
 ## Detailed Documentation
 
