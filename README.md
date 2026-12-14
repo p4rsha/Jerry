@@ -187,49 +187,6 @@ Fields left at their defaults: `hosts`, `script`, `clientIp`, `queryStrategy`, `
 
 **Why Jerry uses it:** So that domain names are resolved on the server, by a resolver the user chose, and so that the routing rule that refuses Iranian IPs can check a destination given as a name. I personally prefer to force DoH at the egress rather than configuring DHCP and DNS across all devices, so I went with this design.
 
-##### 4. `routing`
-
-> TODO: check. This entry is a stub. The `routing` manual page was covered once and is due a second pass.
-
-[RoutingObject](https://xtls.github.io/en/config/routing.html)
-
-The `routing` module decides which outbound each connection leaves through. For every connection, Xray checks the rules **from top to bottom, and the first rule that matches decides the outbound.**
-
-**If no rule matches, the connection goes to the first outbound in the `outbounds` list.**
-
-*Note:*
-> In JSON, the order of keys inside an object does not matter, but the order of items inside an array does. `outbounds` is an array, and its first item is the default outbound. In Jerry's starter config **Freedom must stay first**: if Blackhole came first, every connection that matched no rule would be dropped.
-
-Routing only selects the outbound: it never changes the connection's destination.
-
-| Field            | What it configures                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| `domainStrategy` | What routing does when the destination is a name and a rule needs an IP.                    |
-| `rules`          | The list of rules. Each rule is a set of conditions and the outbound to use when they hold. |
-
-Fields Jerry does not use: `script` and `balancers`.
-
-`domainStrategy` has three values:
-
-- `AsIs` (the default): routing never calls the dns module. A rule that needs an IP cannot match a name.
-- `IPIfNonMatch`: routing first goes through the whole list with the name. If nothing matched, it calls the dns module and goes through the list again with the IP.
-- `IPOnDemand`: routing calls the dns module as soon as it reaches a rule that needs an IP.
-
-Jerry's starter config has one rule:
-
-```text
-condition   the destination IP is on the Iran list (geoip:ir)
-send to     the Blackhole outbound, named by its tag
-```
-
-Jerry's one rule decides on the IP, so routing needs an IP for every connection. When the destination arrives as a name, routing asks the dns module to resolve it and then runs the check. The setting for that is `domainStrategy: "IPOnDemand"`.
-
-**Why Jerry uses it:** To refuse connections from the server to Iranian IPs.
-
-> TODO: state the reason for this rule.
->
-> TODO: decide whether a second rule should send private and local addresses (`geoip:private`) to the Blackhole.
-
 #### Modules left out
 
 *Disclaimer:*
