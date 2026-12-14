@@ -1928,21 +1928,20 @@ All conditions of a rule have to fit. A condition that is left out places no res
 
 ##### 2.1.4 `tag`
 
-> `tag`: `"box-to-internet"`. A working name. The exact string is fixed at build time.
+> `tag`: not written (default: no tag)
 
-A name for this outbound. As with the inbound's tag (1.6), it works like a variable name for the whole outbound block: other parts of the config use it to point at this outbound.
+The identifier of this outbound. According to the manual, it is "used to locate this connection in other configurations": a routing rule names an outbound by its tag. The field is optional.
 
-**Jerry sets:** `"box-to-internet"`.
+**Choice and Rationale**
+`tag`: not written
 
-- **Why this name:** it says which wire the outbound sits on, the one between the server and the open internet.
-- **Who points at it:** nothing, in Jerry's config. Freedom is not reached by name. It is first in the list, so it gets every connection that no routing rule sends elsewhere. The tag is written so that the outbound has a name if a later rule needs one.
-
-TODO (build time): the exact string is fixed together with the other two tags, under one naming scheme (see the TODO in 1.6).
+Nothing in Jerry's config refers to Freedom by name. Freedom is the first outbound in the list, so it receives every connection that no routing rule sends elsewhere. An outbound is reached by its tag only when a rule names it, and Jerry's rules name Blackhole alone (2.2.3).
 
 *FYI:*
 
 - **Uniqueness:** a tag that is not empty must be unique among all tags, inbound and outbound.
 - **The outbound that does get pointed at:** Blackhole. Jerry's routing rule names it with `outboundTag` (see 2.2.3 and 4).
+- **In the access log:** when the access log is on, Xray adds the outbound's tag to each line. With no tag here, a connection that leaves through Freedom shows no outbound name, and a refused connection shows Blackhole's tag.
 
 ##### 2.1.5 `streamSettings`
 
