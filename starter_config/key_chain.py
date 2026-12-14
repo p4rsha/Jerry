@@ -156,6 +156,5 @@ class Unusded(StrEnum):
     ROUTE_ONLY = "routeOnly"                           # 1.7.6
     SEND_THROUGH = "sendThrough"                       # 2.1.1
     USER_LEVEL = "userLevel"                           # 2.1.3.2 
-    PROXY_PROTOCOL = "proxyProtocol"                   # 2.1.3.3  # -> this is staged to go inside finalmask(client outbound, server inbound)
-
+    PROXY_PROTOCOL = "proxyProtocol"                   # 2.1.3.3  staged to move into this outbound's streamSettings.finalmask
     

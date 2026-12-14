@@ -1738,6 +1738,39 @@ Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
 
 `settings` holds the options of the protocol chosen in 2.1.2. This section covers the `freedom` shape. Blackhole's settings can be found in 2.2.2.
 
+
+
+
+
+---
+**Staged for the next Xray release.** When it ships: delete the text above, from "With `freedom` as the protocol" down to the end of the skeleton, then delete this line and the triplle dashes.
+
+With `freedom` as the protocol, `settings` has three fields:
+
+| Field       | What it configures                                                                                 | Jerry sets       |
+| ----------- | -------------------------------------------------------------------------------------------------- | ---------------- |
+| `redirect`  | Sends every connection of this outbound to one fixed address, in place of its own destination.     | not written      |
+| `userLevel` | Which `policy` level the connections of this outbound fall under.                                  | not written      |
+| `firewall`  | A last list of allow and block rules, checked on the destination IP address when Freedom connects. | see 2.1.3.3      |
+
+How Freedom turns a name into an IP address is not set here. That is set in `streamSettings` (2.1.5).
+
+```jsonc
+{
+  // Not valid JSON: the numbers are for reference only.
+2.1.3       "settings": {
+// 2.1.3.1    redirect: not written, there is no neutral value to write,
+// 2.1.3.2    userLevel: not written, the default 0 applies,
+2.1.3.3       "firewall": [ "<THE IRAN GUARD: see 2.1.3.3>" ]
+            }
+}
+```
+
+---
+
+
+
+
 With `freedom` as the protocol, `settings` has four fields:
 
 | Field           | What it configures                                                                                 | Jerry sets       |
@@ -1763,6 +1796,8 @@ How Freedom turns a name into an IP address is not set here. That is set in `str
   //   and "finalRules" is renamed "firewall" and becomes 2.1.3.3.
 }
 ```
+
+---
 
 ###### 2.1.3.1 `redirect`
 
