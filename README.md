@@ -1966,7 +1966,7 @@ The transport configuration of this outbound. It is the same object as on the in
            // method:                        not written, does not apply to Freedom,
            // security:                      not written, does not apply to Freedom,
            // finalmask:                     not written, the default {} applies,
-           // 2.1.5.1       "sockopt": { 
+2.1.5.1       "sockopt": { 
                 "domainStrategy": "ForceIPv4v6"
               }
             }
@@ -1979,8 +1979,8 @@ The transport configuration of this outbound. It is the same object as on the in
 
 Xray's interface to socket options, plus a few connection settings of its own (see 1.5.6 for the full picture). On Freedom, one of those settings carries part of Jerry's design: `domainStrategy`.
 
-#V2_Note
-> Perhaps, V2 should set this as Use . People can : turn it off , or prefer ( if provided , good ), or force, which then would require valid ish dns input. V1, has force option with nothing checking if the user messed up or not.
+#V2_Note:
+> In V1 the strategy is fixed to `Force`, and nothing verifies that the DNS input the user gave is valid. V2 could make the strategy a user option: `AsIs` (the `dns` module is not used), `Use` (the `dns` module is preferred, with the operating system's resolver as fallback), or `Force` (the `dns` module only, which requires validated DNS input). `Use` is a candidate for the default.
 
 A destination reaches Freedom as an IP address or as a name. For a name, Freedom needs an IP address to connect to. `domainStrategy` decides who does the lookup, which address family is asked for, and what happens when the lookup fails. The value has two parts, a first word and an ending.
 
