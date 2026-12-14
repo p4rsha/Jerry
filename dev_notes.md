@@ -1,5 +1,18 @@
 # My Notes
 
+## Pass 3
+
+1. Clean dev notes : Must be cleaned , and turned into a clear ... to do / checklist , so I can refer to it for finishing V1 (scope / mandate style?) without having to go back to my read me which is full of stuff.
+2. V2 Notes get a dedicated file
+3. Documentation restructure : A: README (proper, trimmed and readable) + Detailed Docs (style B , meaning, the stuff not used , are taken out) + FYI stuff (So , it reduces the clutter , and I stop having to maintain doc for unused stuff )
+4. The ReadMe : Would have have the ... like, 1 full overview, only keys used?
+5. Docs : maybe... like, have the long doc as the source, but also break it down into multiple files as well for quick access ? ( where is Foam and embed when you need it on GH )
+6. Review for correctness / new stuff that might have been missed
+7. Review for tone / sloppiness on content.
+8. Dev notes right now , is a dumpster fire. Need to organize this as well. The ideal end product is : A full checklist in proper order, so , I know once I check off the items , the project V1 is done without me worrying about : did I do X ? Was Y dropped?
+
+
+
 ## Values
 
 ### user_inputs
