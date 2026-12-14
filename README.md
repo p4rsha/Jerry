@@ -2027,23 +2027,26 @@ One field is written, `domainStrategy`, with the value `ForceIPv4v6`. The other 
 
 ##### 2.1.6 `targetStrategy`
 
-> `targetStrategy`: not written. It does not apply to Freedom.
+> `targetStrategy`: not written (it does not apply to Freedom)
 
-A setting for outbounds that pass traffic on to another proxy node. Such an outbound deals with two names: the address of the next node, which it connects to, and the destination inside the request, which it hands on. `targetStrategy` decides whether that second name is resolved to an IP address on this node first, or handed on as a name.
+A setting for outbounds that forward (relay) traffic to another proxy node. Such an outbound deals with two names: the address of the next node, which it connects to, and the destination inside the proxied request, which it forwards. `targetStrategy` determines whether that destination is resolved to an IP address on this node first, or forwarded as a name.
 
-**Jerry sets:** nothing. The field is left out. According to the manual, it applies to outbounds other than Freedom. Freedom has one name only, the destination it connects to, and that one is handled by `sockopt.domainStrategy` (2.1.5.1).
+**Choice and Rationale**
+`targetStrategy`: not written
+
+According to the manual, the field applies to outbounds other than Freedom. Freedom deals with one name only, the destination it connects to, and that name is resolved according to `sockopt.domainStrategy` (2.1.5.1).
 
 *FYI:*
 
-- **Default:** `AsIs`, which hands the name on unchanged.
-- **Values:** the same set as `sockopt.domainStrategy`: `AsIs`, the `Use...` family, and the `Force...` family.
+- **Default:** `AsIs`, which forwards the name unchanged.
+- **Values:** the same set as `sockopt.domainStrategy`: `AsIs`, the `Use...` family and the `Force...` family.
 - **Three settings that deal with a name:**
 
-| Setting                  | Where it lives                 | Which name it is about                                                            |
-| ------------------------ | ------------------------------ | --------------------------------------------------------------------------------- |
-| `domainStrategy`         | `routing` (see 4)              | The destination, looked up only so that routing's rules can be matched.           |
-| `sockopt.domainStrategy` | an outbound's `streamSettings` | The address the outbound connects to. On Freedom, that is the destination itself. |
-| `targetStrategy`         | a proxy outbound               | The destination inside the request, before it is handed on to the next node.      |
+| Setting                  | Where it lives                 | Which name it is about                                                               |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `domainStrategy`         | `routing` (see 4)              | The destination, resolved only so that routing's IP-based rules can be evaluated.    |
+| `sockopt.domainStrategy` | an outbound's `streamSettings` | The address the outbound connects to. On Freedom, that is the destination itself.    |
+| `targetStrategy`         | a proxy outbound               | The destination inside the proxied request, before it is forwarded to the next node. |
 
 #### 2.2 Blackhole
 

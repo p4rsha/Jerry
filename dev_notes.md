@@ -10,6 +10,7 @@
 6. Review for correctness / new stuff that might have been missed
 7. Review for tone / sloppiness on content.
 8. Dev notes right now , is a dumpster fire. Need to organize this as well. The ideal end product is : A full checklist in proper order, so , I know once I check off the items , the project V1 is done without me worrying about : did I do X ? Was Y dropped?
+9. Last step / Pass 4 -> Internal project notes (Claude), cuz I did take a bunch of notes and what not that is inside the project kept by Claude.
 
 
 
