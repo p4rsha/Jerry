@@ -75,12 +75,10 @@ class Sniffing(StrEnum):
 
 # ###### 2. OUTBOUNDS ######
 
-# One item of "outbounds". Used by Freedom (2.1) and Blackhole (2.2).
+# Used by Freedom (2.1)
 class Outbound(StrEnum):
     PROTOCOL = "protocol"                # 2.1.2 and 2.2.1
-    SETTINGS = "settings"                # 2.1.3 and 2.2.2 (B? on Blackhole)
-    TAG = "tag"                          # 2.2.3
-    STREAM_SETTINGS = "streamSettings"   # 2.1.5  Freedom only
+    STREAM_SETTINGS = "streamSettings"   # 2.1.5
 
 
 # 2.1.3 "settings" of the Freedom outbound
