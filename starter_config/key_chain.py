@@ -100,5 +100,4 @@ class FireWall(StrEnum):
 # ###### 3. DNS ######
 
 class Dns(StrEnum):
-    SCRIPT = "script"     # 3.2  B?
-    SERVERS = "servers"   # 3.3  the items are plain strings, so no class for them
+    SERVERS = "servers"   # 3.3

@@ -1873,19 +1873,18 @@ According to the manual, the field applies to outbounds other than Freedom. Free
 
 Manual: [DNS](https://xtls.github.io/en/config/dns.html)
 
-The `dns` module is Xray's own resolver: it turns a name into IP addresses for the parts of Xray that ask it. It does nothing by itself. Another part of the config has to call it, and in Jerry's starter config two parts do:
+The `dns` module is Xray's own resolver: it turns a name into IP addresses for the parts of Xray that ask it. It does nothing by itself. Another part of the config has to call it, and in Jerry's starter config one part does:
 
-| Who asks  | When                                                      | What for                                    | Where that is set                      |
-| --------- | --------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
-| `routing` | A rule needs an IP address and the destination is a name. | To check the address against the Iran list. | `routing.domainStrategy` (see 4)       |
-| Freedom   | Before it connects to a destination that is a name.       | To get the address it connects to.          | `sockopt.domainStrategy` (see 2.1.5.1) |
+| Who asks | When                                                | What for                           | Where that is set                      |
+| -------- | --------------------------------------------------- | ---------------------------------- | -------------------------------------- |
+| Freedom  | Before it connects to a destination that is a name. | To get the address it connects to. | `sockopt.domainStrategy` (see 2.1.5.1) |
 
-The manual names a third use: answering DNS traffic that was captured from clients, in TUN or transparent proxy setups. Jerry does not use it. In Jerry's config the module only answers Xray's own questions.
+The manual names two other uses: resolving a name so that a routing rule can be checked against its IP address, and answering DNS traffic that was captured from clients in TUN or transparent proxy setups. Jerry uses neither. In Jerry's config the module only answers Freedom's lookups.
 
 How one lookup runs:
 
 ```text
-a name arrives, from routing or from Freedom
+a name arrives from Freedom
   |
   hosts     is there a fixed answer for this name?   yes -> that answer is returned
   |
@@ -1901,8 +1900,8 @@ The DnsObject has thirteen fields:
 {
   // Not valid JSON: the numbers are for reference only.
 3.      "dns": {
-// 3.1    hosts: not written
-3.2       "script": "",
+// 3.1    hosts: not written, the default (no fixed answers) applies,
+// 3.2    script: not written, the default "" applies,
 3.3       "servers": [ "<TWO ENTRIES, ONE PROFILE: see 3.3>" ]
 // 3.4 to 3.13: not written, the defaults apply
         }
