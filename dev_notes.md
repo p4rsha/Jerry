@@ -12,6 +12,7 @@
 8. Dev notes right now , is a dumpster fire. Need to organize this as well. The ideal end product is : A full checklist in proper order, so , I know once I check off the items , the project V1 is done without me worrying about : did I do X ? Was Y dropped?
 9. Last step / Pass 4 -> Internal project notes (Claude), cuz I did take a bunch of notes and what not that is inside the project kept by Claude.
 10. Possibly reframe the docs , cuz, I learned this later, and it could have been lingering in the framing of the doc. used to think : jerry cooks the full client config . BUT, nah -> Jerry worries about the URI , the rest is the job of the client. So ... those sections ... sorta need this third entity, the client. Jerry config cooker + URI cooker + Client (the program's settings, not a written line...)
+11. made a decision change -> finalRule (freedom's firewall) becomes the guard against Iran , the only geoip gate. That gets rid of BlackHole and routing completely. It's also easier to update once release updates. Need to review this and make sure the old thing got purged / refactored properly.
 
 
 

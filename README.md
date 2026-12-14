@@ -1660,7 +1660,7 @@ The default applies: no header. Freedom's destinations are servers on the public
 
 ###### 2.1.3.4 `finalRules`
 
-> `finalRules`: one rule. It blocks every destination on the Iran list (`geoip:ir`).
+> `finalRules`: two rules. The first blocks every destination on the Iran list (`geoip:ir`). The second closes at once a connection to a name that the resolver has blocked.
 
 A list of allow and block rules that Freedom checks itself, on the destination IP address, at the moment it connects. It is the last checkpoint before traffic leaves the server. It looks like routing, but it answers a different question:
 
@@ -1677,50 +1677,77 @@ no rule fits    ->  Freedom's built-in default   (see FYI)
 ```
 
 **Choice and Rationale**
-`finalRules`: one rule
+`finalRules`: two rules
 
 ```jsonc
 {
   // Not valid JSON: the numbers are for reference only.
 2.1.3.4       "finalRules": [
-                {
+                {              // Rule 1: the Iran guard
                   "action": "block",
                // network: not written, the default (TCP and UDP) applies,
                // port: not written, the default (all ports) applies,
                   "ip": ["geoip:ir"]
                // delay: not written, the default (a random 30 to 90 seconds) applies,
                // logLevel: not written, the default info applies
+                },
+                {              // Rule 2: names blocked by the resolver
+                  "action": "block",
+               // network: not written, the default (TCP and UDP) applies,
+               // port: not written, the default (all ports) applies,
+                  "ip": ["0.0.0.0", "::"],
+                  "delay": 0
+               // logLevel: not written, the default info applies
                 }
               ]
 }
 ```
 
-| Field      | Jerry sets     | What it is                                                                                                   |
-| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
-| `action`   | `"block"`      | What happens when the rule fits: `allow` or `block`.                                                         |
-| `network`  | not written    | Which network the rule covers: `tcp`, `udp` or both. The default is both.                                    |
-| `port`     | not written    | Which destination ports the rule covers. The default is all of them.                                         |
-| `ip`       | `["geoip:ir"]` | Which destination IP addresses the rule covers, in the same format as in routing.                            |
-| `delay`    | not written    | How many seconds a blocked connection is held before it is closed. The default is a random 30 to 90 seconds. |
-| `logLevel` | not written    | The log level at which a block is recorded. The default is `info`.                                           |
+| Field      | Rule 1         | Rule 2              | What it is                                                                                                                          |
+| ---------- | -------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `action`   | `"block"`      | `"block"`           | What happens when the rule fits: `allow` or `block`.                                                                                |
+| `network`  | not written    | not written         | Which network the rule covers: `tcp`, `udp` or both. The default is both.                                                           |
+| `port`     | not written    | not written         | Which destination ports the rule covers. The default is all of them.                                                                |
+| `ip`       | `["geoip:ir"]` | `["0.0.0.0", "::"]` | Which destination IP addresses the rule covers: single addresses, ranges in CIDR notation, or a list from the geodata file.         |
+| `delay`    | not written    | `0`                 | How many seconds a blocked connection is held before it is closed. The default is a random 30 to 90 seconds. `0` closes it at once. |
+| `logLevel` | not written    | not written         | The log level at which a block is recorded. The default is `info`.                                                                  |
 
-All conditions of a rule have to fit. A condition that is left out places no restriction.
+All conditions of a rule have to fit. A condition that is left out places no restriction. The two rules cover different addresses, so their order does not matter.
 
-- **Why a second guard, when routing already has one:** routing sends Iranian destinations to Blackhole (see 4). For TCP that is enough: one connection has one destination, and routing checks it. UDP is different. One UDP flow can send packets to many destinations, and routing is expected to judge the flow **once**, when it starts, on its first destination. A later packet to another address is not looked at again. According to the manual, `finalRules` is matched for every UDP packet, on sending and on receiving. Example: a call that starts at a server abroad and then sends packets straight to a peer inside Iran.
+**Rule 1, the Iran guard:**
+
+- **Purpose:** the server does not open connections to destinations inside Iran. Such a connection would carry the server's IP address into networks inside the country, and Jerry is built to keep that address out of their sight.
+
+- **Coverage:** the rule applies to TCP and UDP. One UDP flow can send packets to many destinations, and according to the manual `finalRules` is matched for every UDP packet, on sending and on receiving. A flow that starts at a destination abroad and later sends packets to a peer inside Iran is therefore still refused.
+
+- **It is not an idle entry:** Vision only blocks UDP to port 443 on the client (see 1.4.2). All other UDP traffic reaches Freedom.
+
+- **`delay`:** not written. Matches are expected to be rare, and the default hold limits how fast a refused destination can be retried.
+
+**Rule 2, names blocked by the resolver:**
+
+- **Purpose:** a resolver that blocks a name commonly answers with the unspecified address, `0.0.0.0` (or `::` for IPv6), in place of a real one. Freedom's built-in default already refuses that address, but only after the default hold (see FYI). This rule is matched first and sets `delay` to `0`, so the connection is closed at once and the application does not wait.
+
+- **It does not add a block:** without this rule the same connection is still refused. The rule only removes the wait.
+
 - **It is not an idle entry:** Vision only blocks UDP to port 443 on the client (see 1.4.2). All other UDP traffic reaches Freedom.
 
 *Note:*
 > This frame describes Xray v26.11.9, the release Jerry V1 is built for. The online manual already describes the next release, in which this field is called `firewall`.
 
 #V2_Note:
-> Migrate this frame after the next Xray release, where `finalRules` is renamed `firewall`. The old name keeps working at first and prints a deprecation warning. What to change: the key (`FINAL_RULES` to `FIREWALL` in the key chain), the name in this frame, and the frame's number, which becomes 2.1.3.3 once `proxyProtocol` is gone (see the staged block in 2.1.3). The name also appears in 2.2.2 and in `routing` (the intro, 4.1 and 4.2). The rule itself, `action` and `ip`, stays the same.
+> Migrate this frame after the next Xray release, where `finalRules` is renamed `firewall`. The old name keeps working at first and prints a deprecation warning. What to change: the key (`FINAL_RULES` to `FIREWALL` in the key chain), the name in this frame, and the frame's number, which becomes 2.1.3.3 once `proxyProtocol` is gone (see the staged block in 2.1.3). The two rules themselves stay the same.
 
 *FYI:*
 
 - **How the check runs:** when the destination is a name, Freedom resolves it first (see 2.1.5) and checks every address it got back. One blocked address blocks the whole request. After connecting, it checks the actual remote address again.
-- **What a block looks like:** the connection is not closed at once. It is held in a dead state for the `delay` time and then closed. The Blackhole outbound (2.2) closes right away instead.
+
+- **What a block looks like:** by default the connection is not closed at once. Freedom discards what the client sends for the `delay` time and then closes the connection. With `delay` set to `0`, it is closed at once.
+
 - **The built-in default:** when no rule fits, Freedom applies a rule of its own. For connections that came in through a proxy inbound such as VLESS, private and reserved IP addresses are blocked and the rest is allowed. It is not a setting: it applies with or without `finalRules`. An `allow` rule is how to open an exception.
+
 - **Blacklist or whitelist:** only block rules make a blacklist, which is Jerry's shape. Allow rules followed by one block rule with no conditions make a whitelist.
+
 - **When it does not run:** if this outbound has `sockopt.dialerProxy` set, Freedom is no longer the last step, and according to the manual neither `finalRules` nor the built-in default is applied. Jerry does not set it.
 
 ##### 2.1.4 `tag`
