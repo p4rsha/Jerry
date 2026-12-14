@@ -21,6 +21,8 @@ INB_DOM_EX: list[str] = stub_exlist_builder(x,y)
 
 # outbound
 OUT_FIR_PROT: str = 'freedom'
+FRW_ACTION: str = 'block'             #using the new name
+FRW_IP: list[str] = ["geoip:ir"]      #using the new name
 
 
 # routing

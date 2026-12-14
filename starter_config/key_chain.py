@@ -95,9 +95,8 @@ class FreedomSettings(StrEnum):
 # One item of "finalRules" (2.1.3.4)
 class FinalRule(StrEnum):
     ACTION = "action"
-    NETWORK = "network"         # B?
     IP = "ip"
-    BLOCK_DELAY = "blockDelay"  # B?  upstream is moving it to "delay" under "blockSettings"
+
 
 
 # 2.2.2 "settings" of the Blackhole outbound. B?: the whole class.
@@ -157,4 +156,5 @@ class Unusded(StrEnum):
     SEND_THROUGH = "sendThrough"                       # 2.1.1
     USER_LEVEL = "userLevel"                           # 2.1.3.2 
     PROXY_PROTOCOL = "proxyProtocol"                   # 2.1.3.3  staged to move into this outbound's streamSettings.finalmask
+    NETWORK = "network"                                # 2.1.3.4 -- inside finalRules / firewall 
     

@@ -41,6 +41,14 @@ In V1 -> need a work around
 
 V1. Need a workaround for uuid gen.
 
+#### 2. Test Suite
+
+The README states how the built config behaves. A test suite checks those statements against a running server, so that "green for X" in the Version Checker rests on tests and not on reading.
+
+When to build it: not decided. Until then, tests are collected here as the walk finds them.
+
+1. UDP and the Iran rule (README 2.1.3.4): send one UDP flow whose first packet goes to a non-Iranian address and whose later packet goes to an Iranian address. Confirm that the later packet is blocked by `finalRules`.
+
 #### 1. Version Checker
 
 The repo holds a flag: "green for X" (the starter config is known to work on Xray X).
