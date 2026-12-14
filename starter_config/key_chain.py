@@ -98,17 +98,6 @@ class FireWall(StrEnum):
     IP = "ip"
 
 
-
-# 2.2.2 "settings" of the Blackhole outbound. B?: the whole class.
-class BlackholeSettings(StrEnum):
-    RESPONSE = "response"
-
-
-# "response" inside Blackhole's "settings". B?: goes with BlackholeSettings.
-class BlackholeResponse(StrEnum):
-    TYPE = "type"
-
-
 # ###### 3. DNS ######
 
 class Dns(StrEnum):

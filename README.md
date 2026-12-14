@@ -2048,69 +2048,6 @@ According to the manual, the field applies to outbounds other than Freedom. Free
 | `sockopt.domainStrategy` | an outbound's `streamSettings` | The address the outbound connects to. On Freedom, that is the destination itself.    |
 | `targetStrategy`         | a proxy outbound               | The destination inside the proxied request, before it is forwarded to the next node. |
 
-#### 2.2 Blackhole
-
-Manual: [Blackhole](https://xtls.github.io/en/config/outbounds/blackhole.html)
-
-The outbound that drops what is sent to it. It opens no connection. A connection that reaches it is closed, and its data is discarded. On Jerry's server it is where routing sends the connections the server refuses: the ones to Iranian IP addresses (see 4).
-
-It is second in the list, and it has to stay out of the first place. The first outbound is the default, so with Blackhole there, every connection that no rule matched would be dropped.
-
-```jsonc
-{
-  // Not valid JSON: the numbers are for reference only.
-2.2     {
-2.2.1     "protocol": "blackhole",
-2.2.2     "settings": {
-            "response": { "type": "none" }
-          },
-2.2.3     "tag": "box-to-nowhere"
-        }
-}
-```
-
-Fields Jerry does not write on this outbound: `sendThrough`, `streamSettings`, `targetStrategy`. Blackhole opens no connection, so they have nothing to act on.
-
-##### 2.2.1 `protocol`
-
-> `protocol`: `blackhole`.
-
-The protocol of outbound (see 2.1.2). `blackhole` drops the traffic.
-
-**Jerry sets:** `blackhole`. A routing rule cannot refuse a connection. It can only choose an outbound. Refusing therefore means sending the connection to an outbound that drops it.
-
-##### 2.2.2 `settings`
-
-> `settings`: `{ "response": { "type": "none" } }`, the default. The connection is closed without an answer.
-
-Blackhole's `settings` has one field, `response`: what Blackhole sends back before it closes the connection.
-
-| `type` | What Blackhole does                                                |
-| ------ | ------------------------------------------------------------------ |
-| `none` | Closes the connection directly. The default.                       |
-| `http` | Sends back a simple HTTP 403 response, then closes the connection. |
-
-**Jerry sets:** `none`.
-
-- **Why:** most of the refused traffic is TLS, not plain HTTP, and a client in the middle of a TLS handshake cannot read an HTTP answer. Closing the connection is the answer every client understands.
-- **Same as leaving it out:** `none` is the default. Jerry writes it out so that the field is visible in the config.
-
-*FYI:*
-
-- **Compared with `finalRules`:** Blackhole closes at once. A block in `finalRules` holds the connection for a while first (see 2.1.3.4).
-
-##### 2.2.3 `tag`
-
-> `tag`: `"box-to-nowhere"`. A working name. The exact string is fixed at build time.
-
-A name for this outbound (see 1.6 and 2.1.4).
-
-**Jerry sets:** `"box-to-nowhere"`.
-
-- **Who points at it:** Jerry's routing rule. Its `outboundTag` names this tag, and that is how connections to Iranian IP addresses end up here (see 4).
-- **This is the one tag that carries weight:** the inbound's tag and Freedom's tag are not referenced by anything. This one is. The string here and the string in the rule have to be identical.
-
-TODO (build time): write this tag and the rule's `outboundTag` from one value in Jerry's code, so that the two cannot drift apart.
 
 ### `dns`
 
