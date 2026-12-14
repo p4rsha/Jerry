@@ -77,7 +77,8 @@ class Sniffing(StrEnum):
 
 # Used by Freedom (2.1)
 class Outbound(StrEnum):
-    PROTOCOL = "protocol"                # 2.1.2 and 2.2.1
+    PROTOCOL = "protocol"                # 2.1.2
+    SETTINGS = "settings"                # 2.1.3
     STREAM_SETTINGS = "streamSettings"   # 2.1.5
 
 

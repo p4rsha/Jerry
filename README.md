@@ -1161,9 +1161,9 @@ Nothing in Jerry's config refers to this inbound. A tag is needed when a routing
 
 The client tells the server where a connection should go, in the VLESS header. That destination can be a name or an IP address. If it is an IP, the client's device has already done the DNS lookup, with a resolver the server did not choose.
 
-Jerry is designed so that the server does the lookup itself. The server's own `dns` module asks a privacy-focused resolver over DNS over HTTPS (see 3), and both routing and the Freedom outbound work from that module's answer.
+Jerry is designed so that the server does the lookup itself. The server's own `dns` module asks a privacy-focused resolver over DNS over HTTPS (see 3), and the Freedom outbound works from that module's answer.
 
-Given the objective, for a normal destination (outside of IP only and ECH), we need to hand over a name as the destination to `routing` and `freedom`; sniffing is the inbound feature that gets it done. Sniffing looks at the first bytes the client sends through the tunnel, which normally contain the name: the SNI of a TLS client hello, or the `Host` header of an HTTP request. When the destination is an IP and a name can be read, sniffing replaces the IP with the name. It only changes the destination. It does not change the data being carried.
+Given the objective, for a normal destination (outside of IP only and ECH), we need to hand over a name as the destination to `freedom`; sniffing is the inbound feature that gets it done. Sniffing looks at the first bytes the client sends through the tunnel, which normally contain the name: the SNI of a TLS client hello, or the `Host` header of an HTTP request. When the destination is an IP and a name can be read, sniffing replaces the IP with the name. It only changes the destination. It does not change the data being carried.
 
 Three outcomes are possible for a connection:
 
@@ -1305,7 +1305,7 @@ The list as it appears in the config:
 - **Why exclude anything:** the reset is correct only when the name that sniffing read is the real destination. The list holds the names for which that is not the case, or for which the reset is known to cause problems.
 - **ECH cover names:** with Encrypted Client Hello (ECH, 1.5.4.4), the real name is encrypted inside the Client Hello, and the readable SNI is a cover name shared by many sites. For sites on Cloudflare it is `cloudflare-ech.com`. A reset would direct the connection to the cover name's address, while the IP address in the VLESS header is the only information that identifies the real site. According to the manual, Xray sees only the name in the outer hello. The comparison is made on that name alone, so each cover name must be listed.
 - **The manual's three entries:** according to the manual, such entries may solve issues with iOS push notifications, Mijia smart home devices and voice chat in certain games. The manual does not explain why the reset causes these issues.
-- **What happens to an excluded connection:** it is proxied to the IP address that the client sent. The server performs no DNS lookup for it. Routing's Iran rule still checks that IP address (4).
+- **What happens to an excluded connection:** it is proxied to the IP address that the client sent. The server performs no DNS lookup for it. Freedom's `finalRules` (to be named firewall) rule still checks that IP address (2.1.3.4).
 - **Adding an entry:** An entry removes the server-side lookup for every name it matches, so a wrong entry is not harmless.
 
 #V2_Note:
