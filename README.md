@@ -1412,37 +1412,28 @@ An outbound is the end of a link where a node opens connections. As with inbound
 | Node   | This outbound opens connections to | Protocol               | Who writes it                             |
 | ------ | ---------------------------------- | ---------------------- | ----------------------------------------- |
 | Client | the server                         | `vless`                | the client application, from Jerry's link |
-| Server | the open internet                  | `freedom`, `blackhole` | Jerry, in the server's config             |
+| Server | the open internet                  | `freedom`              | Jerry, in the server's config             |
 
 This section covers the server's outbounds. The client's outbound is the other end of the server's inbound (see 1), and its settings travel in the link.
 
 **💀💀💀💀 ❗WARNING❗ 💀💀💀💀:**
 > `outbounds` is an array, **where the order matters**
 
-The first outbound is the default, used whenever no applicable routing rule is found. Jerry's starter config has two:
+The first outbound is the default, used whenever no routing rule selects another. Jerry's starter config has one outbound, Freedom (2.1), and no routing rules, so every connection leaves through it. An outbound that is added later **has to come after Freedom, or it becomes the default.**
 
-- **Freedom (2.1):** first in the list, so it is the default. It connects directly to the destination.
-- **Blackhole (2.2):** it drops what is sent to it. A connection only gets there when a routing rule names it.
-
-Each item in the `outbounds` array is one OutboundObject with six fields. The two outbounds do not write the same ones:
+Each item in the `outbounds` array is one OutboundObject with six fields. Jerry writes three of them:
 
 ```jsonc
 {
   // Not valid JSON: the numbers are for reference only.
 2.    "outbounds": [
-2.1     {          // Freedom. First in the list, so it is the default outbound.
-2.1.1     "sendThrough": "0.0.0.0",
+2.1     {          // Freedom, the only outbound.
+// 2.1.1  sendThrough: not written, the default 0.0.0.0 applies,
 2.1.2     "protocol": "freedom",
 2.1.3     "settings": {},
-2.1.4     "tag": "box-to-internet",
+// 2.1.4  tag: not written, nothing refers to this outbound,
 2.1.5     "streamSettings": {}
 // 2.1.6  targetStrategy: not written, it does not apply to Freedom
-        },
-2.2     {          // Blackhole. Reached only through a routing rule.
-2.2.1     "protocol": "blackhole",
-2.2.2     "settings": {},
-2.2.3     "tag": "box-to-nowhere"
-// sendThrough, streamSettings, targetStrategy: not written
         }
       ]
 }
@@ -1452,7 +1443,7 @@ Each item in the `outbounds` array is one OutboundObject with six fields. The tw
 
 Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
 
-The outbound that connects directly to the destination. It opens a TCP or UDP connection to the address it is given and relays data in both directions. On Jerry's server it is the way out to the open internet. It is first in the list, so every connection that no routing rule sends elsewhere leaves through it.
+The outbound that connects directly to the destination. It opens a TCP or UDP connection to the address it is given and relays data in both directions. On Jerry's server it is the way out to the open internet. It is the only outbound, so every connection leaves through it.
 
 Frames 2.1.1 to 2.1.6 follow the six fields of the OutboundObject, in the order of the skeleton above.
 
