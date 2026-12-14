@@ -1143,7 +1143,7 @@ The identifier of this inbound. According to the manual, it is "used to locate t
 **Choice and Rationale**
 `tag`: not written
 
-Nothing in Jerry's config refers to this inbound. Jerry's routing rule matches on the destination IP address, not on the inbound that received the connection, so the inbound needs no name.
+Nothing in Jerry's config refers to this inbound. A tag is needed when a routing rule has to name the inbound, and Jerry's config has no routing rules.
 
 *Note:*
 > A tag is local to its own config file. It is not sent to the peer. The client's outbound has a tag of its own, chosen by the client application, and Jerry's URI carries none.
@@ -1151,7 +1151,7 @@ Nothing in Jerry's config refers to this inbound. Jerry's routing rule matches o
 *FYI:*
 
 - **Uniqueness:** a tag that is not empty must be unique among all tags.
-- **How a tag is used:** a routing rule can match on the inbound that received a connection (`inboundTag`), and it names the outbound the connection goes to (`outboundTag`). The second is how Jerry's routing rule points at Blackhole (2.2.3 and 4).
+- **How a tag is used:** a routing rule can match on the inbound that received a connection (`inboundTag`), and it names the outbound the connection goes to (`outboundTag`).
 - **In the access log:** when an inbound has a tag, Xray's access log shows it next to the outbound's tag.
 - **Adding it later:** if a rule ever needs to refer to this inbound, the tag is one line in the inbound.
 
