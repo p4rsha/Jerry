@@ -1590,8 +1590,8 @@ How Freedom turns a name into an IP address is not set here. That is set in `str
 // 2.1.3.1    redirect: not written, there is no neutral value to write,
 // 2.1.3.2    userLevel: not written, the default 0 applies,
 // 2.1.3.3    proxyProtocol: not written, the default 0 applies,
-2.1.3.4       "finalRules": [ "<TWO RULES: see 2.1.3.4>" ],
-  // After the next Xray release (see the V2 note in 2.1.3.4):
+2.1.3.4       "finalRules": [ "<TWO RULES: see 2.1.3.4>" ]
+            },  // After the next Xray release (see the V2 note in 2.1.3.4):
   //   proxyProtocol leaves "settings" and moves into streamSettings.finalmask,
   //   and "finalRules" is renamed "firewall" and becomes 2.1.3.3.
 }
@@ -1755,12 +1755,13 @@ The identifier of this outbound. According to the manual, it is "used to locate 
 **Choice and Rationale**
 `tag`: not written
 
-Nothing in Jerry's config refers to Freedom by name. Freedom is the first outbound in the list, so it receives every connection that no routing rule sends elsewhere. An outbound is reached by its tag only when a rule names it, and Jerry's rules name Blackhole alone (2.2.3).
+Nothing in Jerry's config refers to Freedom by name. An outbound is reached by its tag only when a routing rule names it. Jerry's config has no routing rules, and Freedom is the only outbound, so every connection leaves through it.
 
 *FYI:*
 
 - **Uniqueness:** a tag that is not empty must be unique among all tags, inbound and outbound.
-- **In the access log:** when the access log is on, Xray adds the outbound's tag to each line. With no tag here, a connection that leaves through Freedom shows no outbound name, and a refused connection shows Blackhole's tag.
+
+- **In the access log:** when the access log is on, Xray adds the outbound's tag to each line. With no tag here, a connection that leaves through Freedom shows no outbound name.
 
 ##### 2.1.5 `streamSettings`
 
