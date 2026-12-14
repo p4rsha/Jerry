@@ -1910,38 +1910,27 @@ The DnsObject has thirteen fields:
 
 #### 3.1 `hosts`
 
-> `hosts`: not written.
+> `hosts`: not written (default: no fixed answers)
 
-A table of fixed answers, written in the config: a name on the left, one or more addresses on the right. The module checks it before it asks any server. A name that is in the table is answered from it, and no query is sent.
+A table of fixed answers: a name on the left, one or more addresses on the right. The module checks it before it asks any server. A name that is in the table is answered from it, and no query is sent.
 
-```jsonc
-"hosts": {
-  "example.com": "203.0.113.5"
-}
-```
+**Choice and Rationale**
+`hosts`: not written
 
-**Jerry sets:** nothing. The field is left out. Jerry has no name that needs a fixed answer, so every lookup goes to the resolver (see 3.3).
+Jerry has no name that needs a fixed answer, so every lookup goes to the resolver (see 3.3).
 
-*FYI:*
-
-- **What it is for:** pinning a name to an address, the way the hosts file of an operating system does.
-- **Format:** the name can use the same forms as the domain rules in routing (`domain:`, `full:`, and so on). One difference: a name with no prefix is matched exactly here, as if it had `full:` in front.
-- **The right side can be a name too:** the module then looks that name up in turn.
-- **The resolver's own name:** for DNS servers that are given by name, the manual recommends a `hosts` entry, to avoid a lookup loop. Jerry's resolver entry does not need one (see 3.3).
+The manual suggests a `hosts` entry in one case that could look like Jerry's: a DNS server that is given by name and whose queries pass through routing, where a lookup loop can form. Jerry's two entries are given by name, but they use the `+local` form. In that form the queries do not pass through routing, and the resolver's own name is resolved by the operating system (see 3.3), so no entry is needed.
 
 #### 3.2 `script`
 
-> `script`: `""`, the default. No script is used.
+> `script`: not written (default `""`, no script is used)
 
-The path to a script file written in the Lua. When it is set, the script takes over the server stage of a lookup: which server is asked, in what order, and what is done with the answers. The built-in flow described in the intro then does not run.
+The path to a Lua script file. When it is set, the script takes over the server stage of a lookup, and the built-in flow described in the overview does not run.
 
-**Jerry sets:** `""`. Jerry uses the built-in flow. With one resolver and no special cases, there is nothing for a script to decide.
+**Choice and Rationale**
+`script`: not written
 
-- **Same as leaving it out:** an empty string is the default. Jerry writes it out so that the field is visible in the config.
-
-*FYI:*
-
-- **Not routing's `script`:** `routing` has a field of the same name for its own logic (see 4). The two are separate.
+The default applies: no script, so the built-in flow runs. Jerry has two entries for one resolver and no special cases, so there is nothing for a script to decide.
 
 #### 3.3 `servers`
 
@@ -2007,23 +1996,3 @@ With NextDNS, every kind can use a profile. What differs is how NextDNS learns w
 - **How long before the next entry is asked:** according to the manual, a server gets 4 seconds by default before it counts as failed.
 - **Entries that go through routing:** the manual warns that a server given by name can then cause a lookup loop, and suggests a `hosts` entry for it (see 3.1). Jerry's entries are both `+local`.
 - **An entry can also be an object** with settings of its own, such as the names it is preferred for. Jerry uses the string form only.
-
-#### 3.4 to 3.13: fields Jerry does not write
-
-Jerry writes none of these ten fields. The defaults apply.
-
-| #    | Field                    | Default    | What it does                                                                                  | Note                            |
-| ---- | ------------------------ | ---------- | --------------------------------------------------------------------------------------------- | ------------------------------- |
-| 3.4  | `clientIp`               | none       | An address passed along to the resolver, so that it can give answers suited to that location. |                                 |
-| 3.5  | `queryStrategy`          | `UseIP`    | Which kinds of address the module asks for. `UseIP` asks for IPv4 and IPv6.                   |                                 |
-| 3.6  | `disableCache`           | `false`    | `true` turns the cache of answers off.                                                        |                                 |
-| 3.7  | `serveStale`             | `false`    | `true` hands out an expired answer at once and refreshes it in the background.                |                                 |
-| 3.8  | `serveExpiredTTL`        | `0`        | How many seconds an expired answer may still be handed out. Only used with `serveStale`.      |                                 |
-| 3.9  | `disableFallback`        | `false`    | `true` stops the module from asking fallback servers.                                         | Has to stay `false`, see below. |
-| 3.10 | `disableFallbackIfMatch` | `false`    | `true` skips the fallback servers when a server's own `domains` list matched.                 |                                 |
-| 3.11 | `enableParallelQuery`    | `false`    | `true` asks the servers all at once. `false` asks them one after another.                     | Keeps the priority order.       |
-| 3.12 | `useSystemHosts`         | not stated | `true` adds the server's own hosts file to `hosts` (3.1).                                     |                                 |
-| 3.13 | `tag`                    | none       | A label for the module's own queries, so that routing rules can match them.                   | No effect on `+local` entries.  |
-
-**Why `disableFallback` has to stay `false`:** in the manual's flow, a "fallback server" is any server that has no `domains` list of its own. Both of Jerry's entries are plain strings, so both count as fallback servers. With `true`, neither would be asked.
-
