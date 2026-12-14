@@ -1832,40 +1832,33 @@ Jerry's Freedom is the way out to the open internet, so each connection must rea
 
 ###### 2.1.3.2 `userLevel`
 
-> `userLevel`: `0`, the default.
+> `userLevel`: not written (default `0`)
 
-The policy level for the connections this outbound opens. Xray's `policy` module (see 9) holds sets of rules per level, such as timeouts, and this number selects which set applies here. It is the outbound's counterpart of a user's `level` (1.4.1).
+The policy level of the connections this outbound opens. Xray's `policy` module (see 9) holds one set of rules per level, such as timeouts, and this number selects the set that applies to this outbound's connections. It is the outbound's counterpart of a user's `level` (1.4.1).
 
-**Jerry sets:** `0`.
+**Choice and Rationale**
+`userLevel`: not written
 
-- **Why:** Jerry leaves the `policy` module out, so no level has rules of its own and every connection gets Xray's defaults. The number has no effect as long as that holds. `0` also matches the level of Jerry's one user.
-- **Same as leaving it out:** `0` is the default. Jerry writes it out so that the field is visible in the config.
+The default applies: level `0`. Jerry leaves the `policy` module out, so no level has rules of its own and every connection gets Xray's default limits. The number therefore has no effect in Jerry's config. `0` is also the level of Jerry's one user (1.4.1).
 
 *FYI:*
 
-- **It does not sort traffic:** two outbounds can share a level. Which outbound a connection takes is decided by routing, not by this number.
+- **It does not sort traffic:** two outbounds can share a level. Routing decides which outbound a connection takes, not this number.
 - **When it would matter:** if a `policy` module is present, this number decides which of its levels applies to Freedom's connections.
 
 ###### 2.1.3.3 `proxyProtocol`
 
-> `proxyProtocol`: `0`, the default. The line is not sent.
+> `proxyProtocol`: not written (default `0`, no header is sent)
 
-Whether Freedom writes a PROXY protocol line at the start of every connection it opens. The line tells the receiving service the visitor's real address. Without it, the service only sees the server's address, because the server is the one opening the connection.
+Whether Freedom writes a PROXY protocol header at the start of every connection it opens. The header gives the receiving service the client's original address. It is used together with `redirect` (2.1.3.1), to forward connections to a backend that expects the header, such as Nginx.
 
-**Jerry sets:** `0`.
+**Choice and Rationale**
+`proxyProtocol`: not written
 
-- **Why:** This is only useful if you are forwarding to a backend of your own. Freedom's destinations are websites on the open internet, and they do not expect this line. According to the manual, a destination that does not support the PROXY protocol drops the connection. With the line on, the connections through Freedom would break.
-- **Same as leaving it out:** `0` is the default. Jerry writes it out so that the field is visible in the config.
+The default applies: no header. Freedom's destinations are servers on the public internet, which do not expect the header. According to the manual, a destination that does not support the PROXY protocol drops the connection.
 
-*FYI:*
-
-| Value      | What it means                                                   |
-| ---------- | --------------------------------------------------------------- |
-| `0`        | No line is sent.                                                |
-| `1` or `2` | The line is sent, in that version of the PROXY protocol format. |
-
-- **What it is for:** it is used together with `redirect` (2.1.3.1), to forward connections to a backend of your own that is set up to read the line, such as Nginx.
-- **The same line, a third time:** `acceptProxyProtocol` (1.5.2) tells an inbound to expect it. `xver` (1.5.4.3) makes REALITY write it to the decoy. This field makes Freedom write it to the destination.
+*Note:*
+> This field leaves Freedom with the next Xray release. Its function moves to the `proxy-protocol` mask in `finalmask` (see the Note in 1.5.5). When that release is out, delete this frame. `finalRules` then becomes 2.1.3.3 (see the staged block in 2.1.3).
 
 ###### 2.1.3.4 `finalRules`
 
