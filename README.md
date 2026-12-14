@@ -1730,8 +1730,6 @@ All conditions of a rule have to fit. A condition that is left out places no res
 
 - **It does not add a block:** without this rule the same connection is still refused. The rule only removes the wait.
 
-- **It is not an idle entry:** Vision only blocks UDP to port 443 on the client (see 1.4.2). All other UDP traffic reaches Freedom.
-
 *Note:*
 > This frame describes Xray v26.11.9, the release Jerry V1 is built for. The online manual already describes the next release, in which this field is called `firewall`.
 

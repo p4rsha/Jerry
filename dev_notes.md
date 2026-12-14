@@ -13,6 +13,7 @@
 9. Last step / Pass 4 -> Internal project notes (Claude), cuz I did take a bunch of notes and what not that is inside the project kept by Claude.
 10. Possibly reframe the docs , cuz, I learned this later, and it could have been lingering in the framing of the doc. used to think : jerry cooks the full client config . BUT, nah -> Jerry worries about the URI , the rest is the job of the client. So ... those sections ... sorta need this third entity, the client. Jerry config cooker + URI cooker + Client (the program's settings, not a written line...)
 11. made a decision change -> finalRule (freedom's firewall) becomes the guard against Iran , the only geoip gate. That gets rid of BlackHole and routing completely. It's also easier to update once release updates. Need to review this and make sure the old thing got purged / refactored properly.
+12. The dev notes, for pass 2 , are sorta ... dumpy , chaotic. It's fine , I wanted to make sure that I did not miss stuff rather than taking clean notes. That part is for Pass 3 to fix. The only proper note section , is this, ##Pass 3. The rest , just quick notes.
 
 
 
@@ -72,6 +73,9 @@ The README states how the built config behaves. A test suite checks those statem
 When to build it: not decided. Until then, tests are collected here as the walk finds them.
 
 1. UDP and the Iran rule (README 2.1.3.4): send one UDP flow whose first packet goes to a non-Iranian address and whose later packet goes to an Iranian address. Confirm that the later packet is blocked by `finalRules`.
+
+2. Names blocked by the resolver (README 2.1.3.4, rule 2): through the tunnel, request a name that the NextDNS profile blocks. Confirm three things. (a) The resolver answers with `0.0.0.0`. (b) The connection is refused and closed at once. (c) With rule 2 removed from the config, the same request is still refused by Freedom's built-in default, after the 30 to 90 second hold.
+
 
 #### 1. Version Checker
 

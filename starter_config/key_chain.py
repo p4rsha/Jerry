@@ -94,6 +94,7 @@ class FreedomSettings(StrEnum):
 class FireWall(StrEnum):
     ACTION = "action"
     IP = "ip"
+    DELAY = "delay"
 
 
 # ###### 3. DNS ######
