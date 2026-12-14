@@ -1231,7 +1231,7 @@ With `quic` listed, the server reads the name for these connections as well, and
 *FYI:*
 
 - **How `quic` reads the name:** a QUIC handshake also begins with a TLS Client Hello. It travels in the connection's Initial packets, whose payload is encrypted with a key derived from a value in the packet's own header and a constant from the QUIC standard. Any party that holds the packet can derive that key, so the name is as readable as in the `tls` case.
-- **`fakedns`:** the fourth possible value. It works together with the `fakedns` module, which Jerry leaves out (11).
+- **`fakedns`:** the fourth possible value. It works together with the `fakedns` module, which Jerry does not write.
 - **Sniffing without resetting the destination:** for cases in which the reset breaks a connection, the manual's tip is to keep the types listed here and enable `routeOnly` (1.7.6).
 
 ##### 1.7.3 `metadataOnly`
@@ -1630,7 +1630,7 @@ Jerry's Freedom is the way out to the open internet, so each connection must rea
 
 > `userLevel`: not written (default `0`)
 
-The policy level of the connections this outbound opens. Xray's `policy` module (see 9) holds one set of rules per level, such as timeouts, and this number selects the set that applies to this outbound's connections. It is the outbound's counterpart of a user's `level` (1.4.1).
+The policy level of the connections this outbound opens. Xray's `policy` module holds one set of rules per level, such as timeouts, and this number selects the set that applies to this outbound's connections. It is the outbound's counterpart of a user's `level` (1.4.1).
 
 **Choice and Rationale**
 `userLevel`: not written
@@ -1839,7 +1839,7 @@ One field is written, `domainStrategy`, with the value `ForceIPv4v6`. The other 
 
 - **Scope of `Force`:** name resolution has two fallback stages. The first is the `dns` module's own failover: by default it queries its configured servers sequentially and moves to the next server only when the current one fails (see 3). The second is the fallback to the operating system's resolver, which applies when the `dns` module returns no result. `Force` disables only the second stage. Failover between the configured servers is unaffected.
 
-- **Distinct from `routing.domainStrategy`:** the two fields have the same name and different functions. `routing.domainStrategy` (see 4.1) determines whether routing resolves a domain name in order to evaluate its IP-based rules. `sockopt.domainStrategy` determines how Freedom resolves the destination name to the address it connects to.
+- **Distinct from `routing.domainStrategy`:** the two fields have the same name and different functions. `routing.domainStrategy` determines whether routing resolves a domain name in order to evaluate its IP-based rules. `sockopt.domainStrategy` determines how Freedom resolves the destination name to the address it connects to. Jerry does not write the `routing` module, so only the second one appears in its config.
 
 - **Interaction with `dns.queryStrategy`:** the `dns` module has its own setting for the address families it resolves. According to the manual, the two settings are combined as an intersection: an address family is resolved only if both settings allow it. The manual's example: with `"queryStrategy": "UseIPv4"` in the `dns` module, `UseIP` in this field behaves like `UseIPv4`. Jerry leaves `queryStrategy` at its default (see 3), so it places no restriction on this field.
 
@@ -1864,7 +1864,7 @@ According to the manual, the field applies to outbounds other than Freedom. Free
 
 | Setting                  | Where it lives                 | Which name it is about                                                               |
 | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ |
-| `domainStrategy`         | `routing` (see 4)              | The destination, resolved only so that routing's IP-based rules can be evaluated.    |
+| `domainStrategy`         | `routing`                      | The destination, resolved only so that routing's IP-based rules can be evaluated.    |
 | `sockopt.domainStrategy` | an outbound's `streamSettings` | The address the outbound connects to. On Freedom, that is the destination itself.    |
 | `targetStrategy`         | a proxy outbound               | The destination inside the proxied request, before it is forwarded to the next node. |
 
