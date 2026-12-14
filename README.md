@@ -1538,8 +1538,7 @@ The manual lists thirteen outbound protocols. I grouped them by what the outboun
 
 Manual: [Freedom](https://xtls.github.io/en/config/outbounds/freedom.html)
 
-`settings` holds the options of the protocol chosen in 2.1.2. This section covers the `freedom` shape. Blackhole's settings can be found in 2.2.2.
-
+`settings` holds the options of the protocol chosen in 2.1.2. This section covers `settings` assuming `freedom` was chosen.
 
 
 
@@ -1563,7 +1562,7 @@ How Freedom turns a name into an IP address is not set here. That is set in `str
 2.1.3       "settings": {
 // 2.1.3.1    redirect: not written, there is no neutral value to write,
 // 2.1.3.2    userLevel: not written, the default 0 applies,
-2.1.3.3       "firewall": [ "<THE IRAN GUARD: see 2.1.3.3>" ]
+2.1.3.3       "firewall": [ "<TWO RULES: see 2.1.3.3>" ]
             }
 }
 ```
@@ -1591,8 +1590,7 @@ How Freedom turns a name into an IP address is not set here. That is set in `str
 // 2.1.3.1    redirect: not written, there is no neutral value to write,
 // 2.1.3.2    userLevel: not written, the default 0 applies,
 // 2.1.3.3    proxyProtocol: not written, the default 0 applies,
-2.1.3.4       "finalRules": [ "<THE IRAN GUARD: see 2.1.3.4>" ]
-            }
+2.1.3.4       "finalRules": [ "<TWO RULES: see 2.1.3.4>" ],
   // After the next Xray release (see the V2 note in 2.1.3.4):
   //   proxyProtocol leaves "settings" and moves into streamSettings.finalmask,
   //   and "finalRules" is renamed "firewall" and becomes 2.1.3.3.
