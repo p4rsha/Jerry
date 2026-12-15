@@ -1,64 +1,51 @@
 from pathlib import Path
 
+# The values fixed by Jerry's design. The number after a value is its frame in notes/xray-study-notes.md.
+
 
 def stub_exlist_builder(file_path: Path, manual_list: list[str]) -> list[str]:
     # Stub: returns the manual's names only. The names from the CSV come later.
     return manual_list
-    
-
-# Server + Client Declared Values
-
-# inbound
-
-LST_PORT: int = 443
-S_IN_PROT: str = 'vless'
-FLOW: str = 'xtls-rprx-vision'
-SECURITY: str = 'reality'
-TRG_PORT: int = 443
-TCP_CONGESTION: str = 'bbr'
-SNF_ENABLED: bool = True
-SNF_DST_OV: list[str] = ["http", "tls", "quic"]
-
-DEF_EX_LST: list[str] = ["courier.push.apple.com", "Mijia Cloud", "dlg.io.mi.com"]
-INB_DOM_EX_LST: list[str] = stub_exlist_builder(x,y)
 
 
-# outbound
-OUT_PROT: str = 'freedom'
+# ==================== Server config and client link ====================
+# The two ends have to agree on these, so each one is declared once.
 
-##Freedom FireWall (Freedom finalRules)
-FRW_ACTION: str = 'block'                        # both rules, using the new name
-FRW_IP: list[str] = ["geoip:ir"]                 # rule 1, the Iran guard
-FRW_IP_BLOCKED: list[str] = ["0.0.0.0", "::"]    # rule 2, names blocked by the resolver
-FRW_DELAY_BLOCKED: int = 0                       # rule 2, close at once
-
-OUT_SOC_OPT_DS: str = 'ForceIPv4v6'
+INB_PORT: int = 443                  # 1.2    also the port in the link
+INB_PROT: str = "vless"              # 1.3    the client's outbound uses the same
+INB_FLOW: str = "xtls-rprx-vision"   # 1.4.2
+INB_STR_SEC: str = "reality"         # 1.5.3
 
 
+# ==================== Server config only ====================
 
-# dns
+# ---- inbound ----
+REAL_PORT: int = 443                               # 1.5.4.2  appended to the decoy domain
+INB_SO_CONG: str = "bbr"                           # 1.5.6
+SNF_ENABLED: bool = True                           # 1.7.1
+SNF_DEST_OV: list[str] = ["http", "tls", "quic"]   # 1.7.2
+
+# 1.7.4 "domainsExcluded": the manual's three names, then the names from the CSV.
+# TODO (Quest 2): this path must not depend on the directory Jerry is started from.
+SNF_EXLS_PATH: Path = Path("starter_config/ech_cover_names.csv")
+
+SNF_EXLS_MAN: list[str] = ["courier.push.apple.com", "Mijia Cloud", "dlg.io.mi.com"]
+SNF_EXLS: list[str] = stub_exlist_builder(SNF_EXLS_PATH, SNF_EXLS_MAN)
+
+# ---- outbound (Freedom) ----
+FRE_PROT: str = "freedom"        # 2.1.2
+FRE_SO_DS: str = "ForceIPv4v6"   # 2.1.5.1
+
+# 2.1.3.4 "finalRules" (Xray's new name: firewall)
+FRE_FW_ACT: str = "block"                   # both rules
+FRE_FW1_IP: list[str] = ["geoip:ir"]        # rule 1, destinations in Iran
+FRE_FW2_IP: list[str] = ["0.0.0.0", "::"]   # rule 2, names blocked by the resolver
+FRE_FW2_DLY: int = 0                        # rule 2, close at once
+
+# ---- dns ----
+# Nothing is declared. The two "servers" entries are built from the user's ID.
 
 
+# ==================== Client link only ====================
 
-# Server Side Only Declared Values
-
-# inbound
-
-
-# outbound
-
-
-# dns
-
-# Client Side Only Declared Values
-
-# inbound
-
-
-
-# outbound
-TYPE: str = 'tcp'
-
-# routing
-
-# dns
+URI_TYPE: str = "tcp"   # 1.5.1  the link's name for the raw transport method
