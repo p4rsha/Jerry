@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-import declarations as dec
+import declarations
 
 #The config values, are categorized into 3 buckets. 
 # 1. Declared : Decided by Jerry , read off declarations.py
@@ -8,8 +8,30 @@ import declarations as dec
 
 @dataclass(frozen=True, slots=True)
 class Declared:
-    inbound_port: int = dec.INB_PORT
-    
+    # ---- server config and client link ----
+    inbound_port: int = declarations.INB_PORT
+    inbound_protocol: str = declarations.INB_PROT
+    inbound_flow: str = declarations.INB_FLOW
+    inbound_security: str = declarations.INB_STR_SEC
+
+    # ---- server config only: inbound ----
+    reality_port: int = declarations.REAL_PORT
+    inbound_congestion: str = declarations.INB_SO_CONG
+    sniffing_enabled: bool = declarations.SNF_ENABLED
+    # sniffing_dest_override: list[str] = declarations.SNF_DEST_OV   # list, waits
+    # sniffing_excluded: list[str] = declarations.SNF_EXLS           # list, waits
+
+    # ---- server config only: outbound (Freedom) ----
+    freedom_protocol: str = declarations.FRE_PROT
+    freedom_domain_strategy: str = declarations.FRE_SO_DS
+    freedom_firewall_action: str = declarations.FRE_FW_ACT
+    # freedom_firewall1_ip: list[str] = declarations.FRE_FW1_IP      # list, waits
+    # freedom_firewall2_ip: list[str] = declarations.FRE_FW2_IP      # list, waits
+    freedom_firewall2_delay: int = declarations.FRE_FW2_DLY
+
+    # ---- client link only ----
+    uri_type: str = declarations.URI_TYPE
+
 
 
 @dataclass(frozen=True, slots=True)
