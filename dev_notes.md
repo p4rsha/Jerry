@@ -29,11 +29,11 @@ These three block the code, so they come first.
 
 The list for `domainsExcluded` has two parts: the manual's three names, declared in `declarations.py`, and the names in `starter_config/ech_cover_names.csv`.
 
-- [ ] A reader function in its own module returns both parts as one `tuple[str, ...]`, and `declarations.py` calls it. Until then, the stub in `declarations.py` returns the placeholder names `x` and `y`. They must not reach a real configuration.
-- [ ] Each row of the file becomes one entry of the form `form:name`, for example `domain:cloudflare-ech.com`. The columns are `provider,form,name,source,checked,comments`, and `form` is `domain`, `full` or `keyword`.
-- [ ] The path of the file does not depend on the directory Jerry is started from.
-- [ ] A bad row (a missing column, an unknown `form`, an empty `name`) stops Jerry with an error. It is not skipped silently.
-- [ ] Fill the file. It holds one row today, for Cloudflare.
+- [x] A reader function in its own module returns both parts as one `tuple[str, ...]`, and `declarations.py` calls it. Done at `5eb75c2`: `exlist_builder` in `starter_config/exclusion_list_cooker.py`.
+- [x] Each row of the file becomes one entry of the form `form:name`, for example `domain:cloudflare-ech.com`. The columns are `provider,form,name,source,checked,comments`, and `form` is `domain`, `full` or `keyword`.
+- [x] The path of the file does not depend on the directory Jerry is started from. It is built from `__file__`.
+- [ ] A bad row (a missing column, an unknown `form`, an empty `name`) stops Jerry with an error. It is not skipped silently. The same for a file without rows: today it gives no error, and the list then holds only the manual's three names.
+- [x] Fill the file. Two rows since `a723a52`: Cloudflare and Vercel, both with the form `domain`. Researched on 2026-12-15; no other provider was confirmed.
   - *Your note:* "Filling the file is a job for an AI agent: for each provider that deploys ECH, find its cover name and add a row. A row needs a source that states the name, and the date on which the source was read."
 
 ## Quest 3: User inputs (`user_inputs.py`)
