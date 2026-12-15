@@ -8,7 +8,7 @@ Lines marked *Your note* are carried over, word for word, from the notes taken d
 
 ## Quest 0: Settle the open decisions
 
-These four block the code, so they come first.
+These three block the code, so they come first.
 
 - [ ] **Where the generator commands run.** `xray uuid`, `xray vlessenc` and `xray x25519` need the Xray binary, and `openssl rand` needs OpenSSL. In version 2 they run on the server. Version 1 has no server connection.
   - *Your note:* "In V2 -> box exists, so , no need to install on local as well. In V1 -> need a work around"
@@ -16,7 +16,6 @@ These four block the code, so they come first.
 - [ ] **How the user's answers are read.** Prompts in the terminal, a file, or both. `value_vault.py` still says "read off SOMEPLACE".
 - [ ] **Where the output goes.** The name and location of the configuration file, and how the link is shown.
   - *Your note:* "`Jerry_Starter_Config`: goes to the server, Xray reads it" and "URI / QR: stays on my PC, shown in the terminal" (the QR code has since moved to version 2).
-- [ ] **The link parameters that have no decision yet.** `fp` (the fingerprint) and `spx` have no value in the design. According to the earlier review, which was not rechecked, `fp` is required when `security` is `reality`. Also confirm, in the [share link standard](https://github.com/XTLS/Xray-core/discussions/716), the exact names under which the flow and the VLESS Encryption client string travel. Then add them to "The client link" in the reference.
 
 ## Quest 1: Repair what exists
 
@@ -24,7 +23,7 @@ These four block the code, so they come first.
 - [ ] `value_vault.py`, line 12: `declarations.PROTOCOL` no longer exists. The constant is now `S_IN_PROT`.
 - [ ] Settle the constant names in `declarations.py`. In your words, they "might need some work". `FRW_IP_BLOCKED` and `FRW_DELAY_BLOCKED` were only suggestions.
 - [ ] Decide where server-only values belong. They currently sit in the shared block of `declarations.py`.
-- [ ] `key_chain.py`: correct the two typos in the comments ("realese", "fireWall"). `FINAL_RULES` and `FIREWALL` both stay until the next Xray release. That is on purpose.
+- [x] `key_chain.py`: correct the two typos in the comments ("realese", "fireWall"). `FINAL_RULES` and `FIREWALL` both stay until the next Xray release. That is on purpose.
 
 ## Quest 2: The exclusion list
 
@@ -67,12 +66,15 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 7: The link builder (`uri_cooker.py`)
 
+- [ ] **Confirm the parameter list first.** Read the [share link standard](https://github.com/XTLS/Xray-core/discussions/716) and list every parameter that a VLESS link with REALITY and Vision needs, with its exact name. Known so far: `type`, `security`, `sni`, `pbk`, `sid`, the flow and the VLESS Encryption client string. Not decided: `fp` (the fingerprint) and `spx`. According to the earlier review, which was not rechecked, `fp` is required when `security` is `reality`.
+- [ ] The `URI` class in `key_chain.py` holds every parameter whose name differs from the server's key. Today it holds `type`, `sni`, `pbk` and `sid`.
+- [ ] The table under "The client link" in the reference shows the final list.
 - [ ] It reads the same vault and builds the link.
 - [ ] `type=tcp` is always written.
   - *Your note:* "THE CLIENT NEEDS type = tcp!"
 - [ ] `sni=<decoy domain>` is always written. Without it the client falls back to the server's IP address and fails the name check.
 - [ ] `security=reality` is always written. Without it the standard defaults to `none`.
-- [ ] The link carries every row of the table under "The client link" in the reference, plus what Quest 0 decided.
+- [ ] The link carries every row of the table under "The client link" in the reference, as completed by the first box of this quest.
 - [ ] A client application imports the link without an error.
 
 ## Quest 8: Prove it on a real server
