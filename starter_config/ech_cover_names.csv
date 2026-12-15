@@ -1,2 +1,3 @@
 provider,form,name,source,checked,comments
-Cloudflare,domain,cloudflare-ech.com,https://developers.cloudflare.com/ssl/edge-certificates/ech/,2026-12-13,none for now
+Cloudflare,domain,cloudflare-ech.com,https://developers.cloudflare.com/ssl/edge-certificates/ech/,2026-12-15,live record of crypto.cloudflare.com decodes to this name; on by default for Free zones
+Vercel,domain,vercel-ech.com,https://vercel.com/docs/cdn-security/encryption,2026-12-15,default Auto for domains on Vercel DNS; launched 2026-08-14 for some US TLDs; no live record found yet
