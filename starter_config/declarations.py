@@ -1,5 +1,9 @@
-def stub_exlist_builder(file_path:Any, manual_list:list) -> list[str]:
-    return
+from pathlib import Path
+
+
+def stub_exlist_builder(file_path: Path, manual_list: list[str]) -> list[str]:
+    # Stub: returns the manual's names only. The names from the CSV come later.
+    return manual_list
     
 
 # Server + Client Declared Values
