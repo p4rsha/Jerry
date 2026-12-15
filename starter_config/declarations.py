@@ -21,8 +21,7 @@ SNF_ENABLED: bool = True                                    # 1.7.1
 SNF_DEST_OV: tuple[str,str,str] = ("http", "tls", "quic")   # 1.7.2
 
 # 1.7.4 "domainsExcluded": the manual's three names, then the names from the CSV.
-# TODO (Quest 2): this path must not depend on the directory Jerry is started from.
-ECH_COVER_NAMES_PATH: Path = Path(__file__).parent / "config_cooker.py"
+ECH_COVER_NAMES_PATH: Path = Path(__file__).parent / "ech_cover_names.csv"
 
 SNF_EXLS_MAN: list[str] = ["courier.push.apple.com", "Mijia Cloud", "dlg.io.mi.com"]
 
