@@ -1,14 +1,7 @@
 from pathlib import Path
+from exclusion_list_cooker import exlist_builder
 
 # The values fixed by Jerry's design. The number after a value is its frame in notes/xray-study-notes.md.
-
-
-def stub_exlist_builder(file_path: Path, manual_ex: list[str]) -> tuple[str, ...]:
-    # Stub
-    cooked_ex_full: tuple[str,...] = ('x', 'y')
-
-    return cooked_ex_full
-
 
 # ==================== Server config and client link ====================
 # The two ends have to agree on these, so each one is declared once.
@@ -29,10 +22,12 @@ SNF_DEST_OV: tuple[str,str,str] = ("http", "tls", "quic")   # 1.7.2
 
 # 1.7.4 "domainsExcluded": the manual's three names, then the names from the CSV.
 # TODO (Quest 2): this path must not depend on the directory Jerry is started from.
-SNF_EXLS_PATH: Path = Path("starter_config/ech_cover_names.csv")
+ECH_COVER_NAMES_PATH: Path = Path(__file__).parent / "config_cooker.py"
 
 SNF_EXLS_MAN: list[str] = ["courier.push.apple.com", "Mijia Cloud", "dlg.io.mi.com"]
-SNF_EXLS: tuple[str, ...] = stub_exlist_builder(SNF_EXLS_PATH, SNF_EXLS_MAN)
+
+SNF_EXLS: tuple[str, ...] = exlist_builder(SNF_EXLS_MAN,ECH_COVER_NAMES_PATH)
+
 
 # ---- outbound (Freedom) ----
 FRE_PROT: str = "freedom"        # 2.1.2
