@@ -20,7 +20,7 @@ These three block the code, so they come first.
 ## Quest 1: Repair what exists
 
 - [x] `declarations.py` imports without an error. The stub is typed and nothing undefined is left (checked by reading at `a54600c`, not by running it).
-- [ ] `value_vault.py`, lines 11 and 12: `declarations.LST_PORT` and `declarations.PROTOCOL` no longer exist. The constants are now `INB_PORT` and `INB_PROT`.
+- [x] `value_vault.py` uses the current constant names (`INB_PORT`, `INB_PROT`). Done at `3352b34`.
 - [x] Settle the constant names in `declarations.py`. Settled on 2026-12-15: short codes for the path (`INB_`, `REAL_`, `SNF_`, `FRE_`, `URI_`).
 - [x] Decide where server-only values belong. `declarations.py` has three blocks: server config and client link, server config only, client link only.
 - [x] `key_chain.py`: correct the two typos in the comments ("realese", "fireWall"). `FINAL_RULES` and `FIREWALL` both stay until the next Xray release. That is on purpose.
@@ -55,7 +55,9 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 5: The vault (`value_vault.py`)
 
-- [ ] `Declared`, `User_Input` and `Generated` together hold every value listed under "Where the values come from" in the reference.
+- [x] `Declared` holds the 12 plain values (`int`, `str`, `bool`) from `declarations.py`. Done at `3352b34`.
+- [ ] `Declared`: bring in the 4 list values (`sniffing_dest_override`, `sniffing_excluded`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). They are commented out, because a dataclass refuses a list as a default value. Decide how to hold them first.
+- [ ] `User_Input` and `Generated` hold every value listed for them under "Where the values come from" in the reference. Today each holds one sample (`decoy`, `uuid`).
 - [ ] The two `dns` entries are built from the NextDNS profile ID. Nothing for `dns` is declared yet.
 
 ## Quest 6: The config builder (`config_cooker.py`)
