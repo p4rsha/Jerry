@@ -22,7 +22,7 @@ class Declared:
     sniffing_enabled: bool = declarations.SNF_ENABLED
     sniffing_dest_override: tuple[str,str,str] = declarations.SNF_DEST_OV  
      
-    # sniffing_excluded: list[str] = declarations.SNF_EXLS           
+    sniffing_excluded: tuple[str,...] = declarations.SNF_EXLS           
 
     # ---- server config only: outbound (Freedom) ----
     freedom_protocol: str = declarations.FRE_PROT
