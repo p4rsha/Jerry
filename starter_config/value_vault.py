@@ -18,15 +18,15 @@ class Declared:
     reality_port: int = declarations.REAL_PORT
     inbound_congestion: str = declarations.INB_SO_CONG
     sniffing_enabled: bool = declarations.SNF_ENABLED
-    # sniffing_dest_override: list[str] = declarations.SNF_DEST_OV   # list, waits
+    sniffing_dest_override: tuple[str,str,str] = declarations.SNF_DEST_OV   # list, waits
     # sniffing_excluded: list[str] = declarations.SNF_EXLS           # list, waits
 
     # ---- server config only: outbound (Freedom) ----
     freedom_protocol: str = declarations.FRE_PROT
     freedom_domain_strategy: str = declarations.FRE_SO_DS
     freedom_firewall_action: str = declarations.FRE_FW_ACT
-    # freedom_firewall1_ip: list[str] = declarations.FRE_FW1_IP      # list, waits
-    # freedom_firewall2_ip: list[str] = declarations.FRE_FW2_IP      # list, waits
+    freedom_firewall1_ip: tuple[str] = declarations.FRE_FW1_IP      # list, waits
+    freedom_firewall2_ip: tuple[str,str] = declarations.FRE_FW2_IP      # list, waits
     freedom_firewall2_delay: int = declarations.FRE_FW2_DLY
 
     # ---- client link only ----
