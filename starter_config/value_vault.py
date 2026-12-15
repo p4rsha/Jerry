@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-import declarations
+import declarations as dec
 
 #The config values, are categorized into 3 buckets. 
 # 1. Declared : Decided by Jerry , read off declarations.py
@@ -8,8 +8,8 @@ import declarations
 
 @dataclass(frozen=True, slots=True)
 class Declared:
-    lst_port: int = declarations.LST_PORT
-    protocol: str = declarations.PROTOCOL
+    inbound_port: int = dec.INB_PORT
+    
 
 
 @dataclass(frozen=True, slots=True)
