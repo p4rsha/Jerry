@@ -57,7 +57,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 - [x] `Declared` holds the 12 plain values (`int`, `str`, `bool`) from `declarations.py`. Done at `3352b34`.
 - [x] `Declared`: three of the four list values are in (`sniffing_dest_override`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). A dataclass refuses a list as a default value, so they are declared as tuples. Done at `0e7d864`.
-- [ ] `Declared`: bring in the fourth, `sniffing_excluded`. Its line is still commented out.
+- [x] `Declared`: the fourth, `sniffing_excluded`, is in. All 16 declared values are in the vault. Done at `4476132`.
 - [ ] `User_Input` and `Generated` hold every value listed for them under "Where the values come from" in the reference. Today each holds one sample (`decoy`, `uuid`).
 - [ ] The two `dns` entries are built from the NextDNS profile ID. Nothing for `dns` is declared yet.
 
