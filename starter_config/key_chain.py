@@ -2,7 +2,7 @@ from enum import StrEnum
 
 # The JSON keys of the server config Jerry writes. One class per JSON object.
 
-# The number after each key is its frame in the README.
+# The number after each key is its frame in notes/xray-study-notes.md.
 
 # Pattern -> kc.Section.OPTION
 

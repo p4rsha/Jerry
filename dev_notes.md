@@ -1,128 +1,115 @@
-# My Notes
+# Jerry V1 quest log
 
-## Pass 3
+Work through the quests from top to bottom and tick each box when it is done. When every box is ticked, version 1 is finished.
 
-1. Clean dev notes : Must be cleaned , and turned into a clear ... to do / checklist , so I can refer to it for finishing V1 (scope / mandate style?) without having to go back to my read me which is full of stuff.
-2. V2 Notes get a dedicated file
-3. Documentation restructure : A: README (proper, trimmed and readable) + Detailed Docs (style B , meaning, the stuff not used , are taken out) + FYI stuff (So , it reduces the clutter , and I stop having to maintain doc for unused stuff )
-4. The ReadMe : Would have have the ... like, 1 full overview, only keys used?
-5. Docs : maybe... like, have the long doc as the source, but also break it down into multiple files as well for quick access ? ( where is Foam and embed when you need it on GH )
-6. Review for correctness / new stuff that might have been missed
-7. Review for tone / sloppiness on content.
-8. Dev notes right now , is a dumpster fire. Need to organize this as well. The ideal end product is : A full checklist in proper order, so , I know once I check off the items , the project V1 is done without me worrying about : did I do X ? Was Y dropped?
-9. Last step / Pass 4 -> Internal project notes (Claude), cuz I did take a bunch of notes and what not that is inside the project kept by Claude.
-10. Possibly reframe the docs , cuz, I learned this later, and it could have been lingering in the framing of the doc. used to think : jerry cooks the full client config . BUT, nah -> Jerry worries about the URI , the rest is the job of the client. So ... those sections ... sorta need this third entity, the client. Jerry config cooker + URI cooker + Client (the program's settings, not a written line...)
-11. made a decision change -> finalRule (freedom's firewall) becomes the guard against Iran , the only geoip gate. That gets rid of BlackHole and routing completely. It's also easier to update once release updates. Need to review this and make sure the old thing got purged / refactored properly.
-12. The dev notes, for pass 2 , are sorta ... dumpy , chaotic. It's fine , I wanted to make sure that I did not miss stuff rather than taking clean notes. That part is for Pass 3 to fix. The only proper note section , is this, ##Pass 3. The rest , just quick notes.
+**Done means:** from the three inputs, Jerry writes a server configuration that Xray `v26.11.9` accepts and that matches the [configuration reference](docs/config-reference.md), and a client link that connects to a server running that configuration.
 
+Lines marked *Your note* are carried over, word for word, from the notes taken during the documentation review.
 
+## Quest 0: Settle the open decisions
 
-## Values
+These four block the code, so they come first.
 
-### user_inputs
+- [ ] **Where the generator commands run.** `xray uuid`, `xray vlessenc` and `xray x25519` need the Xray binary, and `openssl rand` needs OpenSSL. In version 2 they run on the server. Version 1 has no server connection.
+  - *Your note:* "In V2 -> box exists, so , no need to install on local as well. In V1 -> need a work around"
+  - One option raised earlier, not adopted: make Xray on the machine that runs Jerry a stated requirement, and call the commands there.
+- [ ] **How the user's answers are read.** Prompts in the terminal, a file, or both. `value_vault.py` still says "read off SOMEPLACE".
+- [ ] **Where the output goes.** The name and location of the configuration file, and how the link is shown.
+  - *Your note:* "`Jerry_Starter_Config`: goes to the server, Xray reads it" and "URI / QR: stays on my PC, shown in the terminal" (the QR code has since moved to version 2).
+- [ ] **The link parameters that have no decision yet.** `fp` (the fingerprint) and `spx` have no value in the design. According to the earlier review, which was not rechecked, `fp` is required when `security` is `reality`. Also confirm, in the [share link standard](https://github.com/XTLS/Xray-core/discussions/716), the exact names under which the flow and the VLESS Encryption client string travel. Then add them to "The client link" in the reference.
 
-1. The IP address of the server
-2. The decoy website -- Make sure a big fat warning on the target input thing is displayed regarding the ASN point.
-3. Jerry must take the name from the decoy website user input, and also place it in names form the server. The URI part, is taken care of from the target earlier.
-4. Dns servers is also user input
+## Quest 1: Repair what exists
 
+- [ ] `declarations.py` imports without an error. Today it calls `stub_exlist_builder(x,y)` with names that do not exist, and it uses `Any` without importing it.
+- [ ] `value_vault.py`, line 12: `declarations.PROTOCOL` no longer exists. The constant is now `S_IN_PROT`.
+- [ ] Settle the constant names in `declarations.py`. In your words, they "might need some work". `FRW_IP_BLOCKED` and `FRW_DELAY_BLOCKED` were only suggestions.
+- [ ] Decide where server-only values belong. They currently sit in the shared block of `declarations.py`.
+- [ ] `key_chain.py`: correct the two typos in the comments ("realese", "fireWall"). `FINAL_RULES` and `FIREWALL` both stay until the next Xray release. That is on purpose.
 
-### generate_values
+## Quest 2: The exclusion list
 
-1. UUID ( used in server and client ).
-2. xray vlessenc for the Server and Clinet String ( choosing the x255519 pair for V1 )
-3. For the target on reality, don't forget that port needs to be appended.
-4. KEY PAIRS since we might need multiple pairs of key , to not fuck it up , let's ... well , give them names and list them? When figuring out the code of course ... And putting the wrong key in wrong place , is recipe for subtle bugs that will haunt me.
-5. Need a pair of  xray x25519 for reality , 1.5.4.5 -- public goes client , private pinned to the server.
-6. Need to gen short ID "openssl rand -hex 8" for the reality short ID (session token) -- heads up : the client uses a diff key `sid` vs. "shortIds"
+The list for `domainsExcluded` has two parts: the manual's three names, declared in `declarations.py`, and the names in `starter_config/ech_cover_names.csv`.
 
+- [ ] A reader function in its own module returns both parts as one `list[str]`, and `declarations.py` calls it.
+- [ ] Each row of the file becomes one entry of the form `form:name`, for example `domain:cloudflare-ech.com`. The columns are `provider,form,name,source,checked,comments`, and `form` is `domain`, `full` or `keyword`.
+- [ ] The path of the file does not depend on the directory Jerry is started from.
+- [ ] A bad row (a missing column, an unknown `form`, an empty `name`) stops Jerry with an error. It is not skipped silently.
+- [ ] Fill the file. It holds one row today, for Cloudflare.
+  - *Your note:* "Filling the file is a job for an AI agent: for each provider that deploys ECH, find its cover name and add a row. A row needs a source that states the name, and the date on which the source was read."
 
+## Quest 3: User inputs (`user_inputs.py`)
 
+- [ ] The server's public IP address. It is used in the link only.
+- [ ] The decoy domain.
+  - *Your note:* "Make sure a big fat warning on the target input thing is displayed regarding the ASN point."
+- [ ] The decoy domain reaches all three places from one input: `target` (with `:443` appended), `serverNames`, and `sni` in the link.
+- [ ] The NextDNS profile ID. It is mandatory.
 
-### config_cooker
+## Quest 4: Generated values (`generate_values.py`)
 
-1. 
+- [ ] The UUID, from `xray uuid`. It is used on the server and in the link.
+- [ ] The VLESS Encryption strings, from `xray vlessenc`. Version 1 takes the X25519 pair: the server string goes to `decryption`, the client string to the link.
+- [ ] The REALITY key pair, from `xray x25519`. The private key stays on the server, the public key goes to the link as `pbk`.
+- [ ] The short ID, from `openssl rand -hex 8`. The server's key is `shortIds`, the link's parameter is `sid`.
+- [ ] Every key and string has a name that says which pair it belongs to and which side it is for.
+  - *Your note:* "KEY PAIRS since we might need multiple pairs of key , to not fuck it up , let's ... well , give them names and list them? ... putting the wrong key in wrong place , is recipe for subtle bugs that will haunt me."
 
-### uri_cooker
+## Quest 5: The vault (`value_vault.py`)
 
-1. THE CLIENT NEEDS type = tcp!
-2. The URI needs `sni=<decoy domain>`, always written. Without it the client falls back to the server's IP address and fails the name check.
+- [ ] `Declared`, `User_Input` and `Generated` together hold every value listed under "Where the values come from" in the reference.
+- [ ] The two `dns` entries are built from the NextDNS profile ID. Nothing for `dns` is declared yet.
 
-### research
+## Quest 6: The config builder (`config_cooker.py`)
 
-Questions that reading can answer, to make sure a ruling is solid.
+- [ ] It reads the vault and builds the configuration, with the keys taken from `key_chain.py`.
+- [ ] Its output equals "The complete configuration" in the reference, key for key, with the placeholders filled in.
+- [ ] Xray accepts the output: `xray run -test -c <file>` reports no error.
 
-### other
+## Quest 7: The link builder (`uri_cooker.py`)
 
-- On the set-up ... maybe warn the user about the DNS enforcement ? I dk, maybe premature, cuz no DNS configured yet. 
+- [ ] It reads the same vault and builds the link.
+- [ ] `type=tcp` is always written.
+  - *Your note:* "THE CLIENT NEEDS type = tcp!"
+- [ ] `sni=<decoy domain>` is always written. Without it the client falls back to the server's IP address and fails the name check.
+- [ ] `security=reality` is always written. Without it the standard defaults to `none`.
+- [ ] The link carries every row of the table under "The client link" in the reference, plus what Quest 0 decided.
+- [ ] A client application imports the link without an error.
 
-- when the `dns` section (3) is written, check the manual's loop warning. Reaching the resolver must not require resolving the resolver's own name through itself.
+## Quest 8: Prove it on a real server
 
+- [ ] Install Xray `v26.11.9` on a fresh server, and confirm that `geoip.dat` is in Xray's resource directory.
+- [ ] TCP port 443 is open in the server's firewall and in the provider's packet filter.
+- [ ] Xray starts with Jerry's configuration.
+- [ ] A client connects with Jerry's link and reaches the internet.
+- [ ] **Test 1, UDP and the Iran rule:** send one UDP flow whose first packet goes to a non-Iranian address and whose later packet goes to an Iranian address. Confirm that the later packet is blocked by `finalRules`.
+- [ ] **Test 2, names blocked by the resolver:** through the tunnel, request a name that the NextDNS profile blocks. Confirm three things. (a) The resolver answers with `0.0.0.0`. (b) The connection is refused and closed at once. (c) With rule 2 removed from the configuration, the same request is still refused by Freedom's built-in default, after the 30 to 90 second hold.
+- [ ] **Test 3, the first lookup on a fresh server:** request a name through the tunnel and confirm that the lookup succeeds through the first entry. Then make the first entry unreachable and confirm that the second entry answers.
+- [ ] Write the results into "Verification status" in the reference. If a test contradicts the reference, correct the reference.
 
-- Geodata file: the `finalRules` rule (README 2.1.3.4) reads `geoip:ir` from `geoip.dat`. The file ships in every Xray release package and must be in Xray's resource directory on the server. Jerry does not write the `geodata` module, so nothing refreshes the file while Xray runs. Build time: confirm the file is present after the install. V2: decide how the file is kept current.
+## Quest 9: Finish the documentation
 
+- [ ] README: add a "Usage" section (the command, the questions Jerry asks, what it prints) and a "Requirements" section (the Python version, and whatever Quest 0 decided about Xray and OpenSSL).
+- [ ] README: replace the status note at the top.
+- [ ] README: state that the starter configuration is known to work with Xray `v26.11.9`. This is the flag that the roadmap's maintenance section moves with each release.
+- [ ] Choose a license and add a `LICENSE` file. The repository is public and has none.
 
-In V2 -> box exists, so , no need to install on local as well.
-In V1 -> need a work around
+## Quest 10: Ship
 
-V1. Need a workaround for uuid gen.
+- [ ] Tag the release as `v1.0`.
+- [ ] Submit Jerry as the Boot.dev personal project.
 
-#### 2. Test Suite
+## Already decided for version 1
 
-The README states how the built config behaves. A test suite checks those statements against a running server, so that "green for X" in the Version Checker rests on tests and not on reading.
+These were settled during the design. They are listed so that nobody has to wonder whether they were forgotten.
 
-When to build it: not decided. Until then, tests are collected here as the walk finds them.
+- **A rebuild changes the generated values.** *Your note:* "If a rebuild runs the generators again, the config gets new generated values and the URI changes as well. Acceptable in V1."
+- **The exclusion list is static.** A changed list requires a rebuilt configuration.
+- **The decoy domain is not verified.** Jerry warns, and the user chooses.
+- **NextDNS is the only supported resolver,** and nothing validates the profile ID.
+- **One user.**
+- **The key keeps the name `finalRules`** until the Xray release that renames it.
 
-1. UDP and the Iran rule (README 2.1.3.4): send one UDP flow whose first packet goes to a non-Iranian address and whose later packet goes to an Iranian address. Confirm that the later packet is blocked by `finalRules`.
+## After version 1
 
-2. Names blocked by the resolver (README 2.1.3.4, rule 2): through the tunnel, request a name that the NextDNS profile blocks. Confirm three things. (a) The resolver answers with `0.0.0.0`. (b) The connection is refused and closed at once. (c) With rule 2 removed from the config, the same request is still refused by Freedom's built-in default, after the 30 to 90 second hold.
-
-3. First lookup on a fresh server (README 3.3): after the install, request a name through the tunnel and confirm that the lookup succeeds through the first entry. Then make the first entry unreachable and confirm that the second entry answers.
-
-
-#### 1. Version Checker
-
-The repo holds a flag: "green for X" (the starter config is known to work on Xray X).
-
-A new Xray version Y comes out. You look at the update and ask:
-"does anything break for my starter config?"
-
-  no                ->  move the flag: green for Y
-  yes, I have time  ->  fix the config, then green for Y
-  yes, no time      ->  write a warning: known to break on Y
-
-
-### declarations
-
-1. `domainsExcluded` (1.7.4) has two parts: the manual's three names, declared in `declarations.py`, and the names in `starter_config/ech_cover_names.csv`. A reader function from another module is called inside `declarations.py` and returns both parts as one `list[str]`.
-2. The CSV's columns are `provider,form,name,source,checked,comments`. `form` is `domain`, `full` or `keyword`. The config entry is `form:name`, for example `domain:cloudflare-ech.com`.
-3. The path of the CSV must not depend on the directory Jerry is started from.
-4. A bad row (a missing column, an unknown `form`, an empty `name`) should stop Jerry with an error, not be skipped silently.
-5. Filling the file is a job for an AI agent: for each provider that deploys ECH, find its cover name and add a row. A row needs a source that states the name, and the date on which the source was read.
-6. If a rebuild runs the generators again, the config gets new generated values and the URI changes as well. Acceptable in V1.
-
-
-
-## Pass 2 jobs
-
-1. Fix the docs. The README should read as a proper README.
-2. Drop each finding into a bucket (see Buckets).
-
-## Starter Config Builder
-
-One program, one set of values, two outputs.
-
-- a) `Jerry_Starter_Config`: goes to the server, Xray reads it
-- b) URI / QR: stays on my PC, shown in the terminal
-
-Where a value comes from:
-
-- Logic: fixed by my rulings
-- User Input: typed in by the user
-- Gen Commands: made fresh by a command
-
-The files in `starter_config/`:
-
-- `user_inputs.py` and `generate_values.py` fill `value_vault.py`
-- `config_cooker.py`: read vault, cook config
-- `uri_cooker.py`: read vault, cook URI
+- When the next Xray release arrives: [Maintenance](docs/v2-roadmap.md#maintenance-the-next-xray-release) in the roadmap.
+- Everything else: the [roadmap](docs/v2-roadmap.md).
