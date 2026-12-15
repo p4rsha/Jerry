@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def stub_exlist_builder(file_path: Path, manual_ex: list[str]) -> tuple[str, ...]:
-    # Stub: returns the manual's names only. The names from the CSV come later.
+    # Stub
     cooked_ex_full: tuple[str,...] = ('x', 'y')
 
     return cooked_ex_full
