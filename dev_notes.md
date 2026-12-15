@@ -29,7 +29,7 @@ These three block the code, so they come first.
 
 The list for `domainsExcluded` has two parts: the manual's three names, declared in `declarations.py`, and the names in `starter_config/ech_cover_names.csv`.
 
-- [ ] A reader function in its own module returns both parts as one `list[str]`, and `declarations.py` calls it.
+- [ ] A reader function in its own module returns both parts as one `tuple[str, ...]`, and `declarations.py` calls it. Until then, the stub in `declarations.py` returns the placeholder names `x` and `y`. They must not reach a real configuration.
 - [ ] Each row of the file becomes one entry of the form `form:name`, for example `domain:cloudflare-ech.com`. The columns are `provider,form,name,source,checked,comments`, and `form` is `domain`, `full` or `keyword`.
 - [ ] The path of the file does not depend on the directory Jerry is started from.
 - [ ] A bad row (a missing column, an unknown `form`, an empty `name`) stops Jerry with an error. It is not skipped silently.
@@ -56,7 +56,8 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 ## Quest 5: The vault (`value_vault.py`)
 
 - [x] `Declared` holds the 12 plain values (`int`, `str`, `bool`) from `declarations.py`. Done at `3352b34`.
-- [ ] `Declared`: bring in the 4 list values (`sniffing_dest_override`, `sniffing_excluded`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). They are commented out, because a dataclass refuses a list as a default value. Decide how to hold them first.
+- [x] `Declared`: three of the four list values are in (`sniffing_dest_override`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). A dataclass refuses a list as a default value, so they are declared as tuples. Done at `0e7d864`.
+- [ ] `Declared`: bring in the fourth, `sniffing_excluded`. Its line is still commented out.
 - [ ] `User_Input` and `Generated` hold every value listed for them under "Where the values come from" in the reference. Today each holds one sample (`decoy`, `uuid`).
 - [ ] The two `dns` entries are built from the NextDNS profile ID. Nothing for `dns` is declared yet.
 
