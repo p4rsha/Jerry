@@ -1,6 +1,6 @@
 # Xray study notes
 
-Parsa's own working notes on Xray, written while designing Jerry's starter config. This file is the README of this repository as it stood on 2026-12-14 (commit `923f5ba`), kept word for word.
+My own working notes on Xray, written while designing Jerry's starter config. This file is the README of this repository as it stood on 2026-12-14 (commit `923f5ba`), kept word for word ().
 
 - **Not project documentation.** The project's documentation is the [README](../README.md) and the files in [docs/](../docs/). Where this file and the documentation disagree, the documentation is right.
 - **A snapshot.** The frames were walked against the Xray manual and the `v26.11.9` code between 2026-12-03 and 2026-12-15. Nothing here is updated after that.
