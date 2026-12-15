@@ -76,7 +76,7 @@ Jerry V1 is built for Xray `v26.11.9`. The repository states which Xray version 
 
 For the release that follows `v26.11.9`, the following is already known from Xray's `main` branch (see [Pending upstream changes](config-reference.md#pending-upstream-changes) in the reference). First compare the release itself with this list, because `main` can still change. Then:
 
-1. **Code.** In `starter_config/key_chain.py`, remove `FINAL_RULES` and keep `FIREWALL`. The class `FireWall` and the `FRW_*` constants in `declarations.py` already use the new name.
+1. **Code.** In `starter_config/key_chain.py`, remove `FINAL_RULES` and keep `FIREWALL`. The class `FireWall` and the `FRE_FW*` constants in `declarations.py` already use the new name.
 2. **Reference.** In `docs/config-reference.md`, rename `finalRules` to `firewall` in the complete configuration, in the entry's heading and in the text. Remove the note at the end of that entry and the first row of the table under "Pending upstream changes". Update the Xray version at the top and under "Verification status".
 3. **README.** Rename the key in the configuration block and update the Xray version.
 4. **Study notes.** No change. They are a snapshot of `v26.11.9`, and their staged block for this release remains as history.
