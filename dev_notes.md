@@ -54,10 +54,10 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 4: Generated values (`gen_value_cooker.py`)
 
-- [ ] The UUID, from `xray uuid`. It is used on the server and in the link.
+- [x] The UUID, from `xray uuid`. It is used on the server and in the link. Run and cooked at `65b7bda`.
 - [ ] The VLESS Encryption strings, from `xray vlessenc`. Version 1 takes the X25519 pair: the server string goes to `decryption`, the client string to the link.
-- [ ] The REALITY key pair, from `xray x25519`. The private key stays on the server, the public key goes to the link as `pbk`.
-- [ ] The short ID, from `openssl rand -hex 8`. The server's key is `shortIds`, the link's parameter is `sid`.
+- [x] The REALITY key pair, from `xray x25519`. The private key stays on the server, the public key goes to the link as `pbk`. Cooked at `8a6c24c`: the text is cut into lines, each line into label and value, and the two keys are asked for by label. Checked: `xray x25519 -i <private key>` gives back the same public key.
+- [x] The short ID, from `openssl rand -hex 8`. The server's key is `shortIds`, the link's parameter is `sid`. Run and cooked at `65b7bda`. The list form for the server is the vault's job.
 - [ ] Every key and string has a name that says which pair it belongs to and which side it is for.
   - *Your note:* "KEY PAIRS since we might need multiple pairs of key , to not fuck it up , let's ... well , give them names and list them? ... putting the wrong key in wrong place , is recipe for subtle bugs that will haunt me."
 
@@ -68,6 +68,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [x] `Declared`: the fourth, `sniffing_excluded`, is in. All declared values are in the vault (15 fields since `54e6cf2`: the REALITY target port is used in `input_parser.py` instead). Done at `4476132`.
 - [x] `User_Input` holds its six values. Done at `54e6cf2`.
 - [ ] `Generated` holds every value listed for it under "Where the values come from" in the reference. Today it holds one sample (`uuid`).
+- [ ] The vault's import line from `input_parser.py` is long (five names), and the one from `gen_value_cooker.py` will be too. Parked on 2026-12-16: look at importing again once the generated values are in. One function per source that does the whole job would cut each line to two names.
 - [x] The two `dns` entries are built from the NextDNS profile ID, in `cook_inputs`. Done at `54e6cf2`.
 
 ## Quest 6: The config builder (`config_cooker.py`)
