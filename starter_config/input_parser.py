@@ -10,9 +10,10 @@ INPUT_FILE_NAME: str = "dev_inputs.json"
 
 
 class DictKeys(StrEnum):
-    srv_ip = 'srv_ip'
-    decoy = 'decoy'
-    nxt_id = 'nxt_id'
+    # name: what the code types.  value: the key in the input file.
+    srv_ip = 'server_address'
+    decoy  = 'decoy_domain'
+    nxt_id = 'nextdns_profile_id'
 
 
 class CookedKeys(StrEnum):
@@ -40,16 +41,8 @@ def find_input_file(file_name: str) -> Path:
 
 
 def read_inputs(inputs_path: Path) -> dict[str, str]:
-    parsed_inputs: dict[str, str] = {}
-
     with open(inputs_path, encoding="utf-8") as f:
-        user_inputs: dict[str, str] = json.load(f)
-
-        parsed_inputs[DictKeys.srv_ip] = user_inputs["server_address"]
-        parsed_inputs[DictKeys.decoy] = user_inputs["decoy_domain"]
-        parsed_inputs[DictKeys.nxt_id] = user_inputs["nextdns_profile_id"]
-
-    return parsed_inputs
+        return json.load(f)
 
 
 def cook_inputs(parsed_inputs: dict[str, str]) -> dict[str, str]:
