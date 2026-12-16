@@ -61,13 +61,16 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     x25519_split: list[str] = com_outs[CMD_X25519].splitlines()
 
     if len(x25519_split) != 3:
-
-        raise Exception(
-            f"{CMD_X25519} produced unexpeced output format\n\n\n"
-  
-            f"Expected Shape: \n PrivateKey: \n Password (PublicKey): \n Hash32:\n "
-
-            f"Actual:\n {com_outs[CMD_X25519]}\n"
+        raise ValueError(
+            f"{CMD_X25519} produced an unexpected output format.\n"
+            "\n"
+            "Expected 3 lines:\n"
+            "  PrivateKey: <value>\n"
+            "  Password (PublicKey): <value>\n"
+            "  Hash32: <value>\n"
+            "\n"
+            f"Got {len(x25519_split)}:\n"
+            f"{com_outs[CMD_X25519]}"
         )
 
     x25519_dict: dict[str,str] = {}
