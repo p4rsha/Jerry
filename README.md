@@ -163,7 +163,7 @@ starter_config/
   key_chain.py              The JSON keys of the configuration, one class for each JSON object.
   declarations.py           The values that are fixed by the design.
   input_parser.py           Reads the values the user provides.
-  generate_values.py        Runs the commands that generate values.
+  gen_value_cooker.py       Runs the commands that generate values.
   value_vault.py            Holds all values in one place: fixed, provided and generated.
   config_cooker.py          Builds the server configuration from the vault.
   uri_cooker.py             Builds the client link from the vault.

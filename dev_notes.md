@@ -52,7 +52,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [ ] The path of the input file is fixed during development (`dev_inputs.json`, ignored by git). Before shipping, the user must be able to tell Jerry where their file is.
 - [ ] Optional for version 1: the command-line tool that asks the questions and writes the file.
 
-## Quest 4: Generated values (`generate_values.py`)
+## Quest 4: Generated values (`gen_value_cooker.py`)
 
 - [ ] The UUID, from `xray uuid`. It is used on the server and in the link.
 - [ ] The VLESS Encryption strings, from `xray vlessenc`. Version 1 takes the X25519 pair: the server string goes to `decryption`, the client string to the link.
