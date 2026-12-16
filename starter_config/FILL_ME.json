@@ -1,0 +1,5 @@
+{
+    "server_address": "<SERVER PUBLIC IP ADDRESS>",
+    "decoy_domain": "<DECOY DOMAIN>",
+    "nextdns_profile_id": "<NEXTDNS PROFILE ID>"
+}

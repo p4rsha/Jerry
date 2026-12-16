@@ -1,3 +1,7 @@
+# Dev & Testing stuff
+dev_inputs.json
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
