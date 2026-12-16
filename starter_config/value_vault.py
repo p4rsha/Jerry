@@ -46,7 +46,7 @@ class Declared:
 @dataclass(frozen=True, slots=True)
 class User_Input:
     srv_ip : str = USER_INPUTS[DictKeys.srv_ip]
-    
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,3 +61,8 @@ class Value:
     dec: Declared
     inp: User_Input
     gen: Generated
+
+
+if __name__ == "__main__":
+    print(Declared())
+    print(User_Input())

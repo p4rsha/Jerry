@@ -10,6 +10,14 @@ class DictKeys(StrEnum):
     decoy = 'decoy'
     nxt_id = 'next_id'
 
+class CookedKeys(StrEnum):
+    srv_ip    = 'srv_ip'       # link:   the host, unchanged
+    target    = 'target'       # config: "<decoy>:443"
+    srv_names = 'srv_names'    # config: ["<decoy>"]
+    sni       = 'sni'          # link:   "<decoy>", unchanged
+    dns_doh   = 'dns_doh'      # config: "https+local://dns.nextdns.io/<ID>"
+    dns_doq   = 'dns_doq'      # config: "quic+local://<ID>.dns.nextdns.io"
+
 
 
 def find_input_file(file_name: str) -> Path:
@@ -37,6 +45,22 @@ def read_inputs(file_name:str) -> dict[str,str]:
         parsed_inputs[DictKeys.nxt_id] = user_inputs["nextdns_profile_id"]
     
     return parsed_inputs
+
+
+def cook_inputs(parsed_inputs: dict[str, str| list[str]]) -> dict[str,str]:
+    cooked_inputs: dict[str,str] = {}
+
+    cooked_inputs[CookedKeys.srv_ip] = parsed_inputs[DictKeys.srv_ip]
+
+    cooked_inputs[CookedKeys.target] = f'{parsed_inputs[DictKeys.decoy]}:443'
+    cooked_inputs[CookedKeys.srv_names] = []
+
+
+    cooked_inputs[CookedKeys.srv_names] = parsed_inputs[DictKeys.decoy]
+
+    
+
+
 
 
 
