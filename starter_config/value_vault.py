@@ -49,7 +49,7 @@ COOKED_INPUTS: dict[str, str| tuple[str]] = cook_inputs(read_inputs(find_input_f
 class User_Input:
     srv_ip: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_ip] # str
     target: str | tuple[str] = COOKED_INPUTS[CookedKeys.target] # str
-    srv_names: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_names] #
+    srv_names: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_names] #tuple[str]
     sni: str | tuple[str] = COOKED_INPUTS[CookedKeys.sni] # str
     dns_doh: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doh] #str
     dns_doq: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doq] #str
