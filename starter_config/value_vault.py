@@ -1,5 +1,9 @@
 from dataclasses import dataclass
 import declarations
+from input_parser import INPUT_FILE_NAME, read_inputs , DictKeys
+
+USER_INPUTS: dict[str,str] = read_inputs(INPUT_FILE_NAME)
+
 
 #The config values, are categorized into 3 buckets. 
 # 1. Declared : Decided by Jerry , read off declarations.py
@@ -37,9 +41,12 @@ class Declared:
 
 
 
+
+
 @dataclass(frozen=True, slots=True)
 class User_Input:
-    decoy: str
+    srv_ip : str = USER_INPUTS[DictKeys.srv_ip]
+    
 
 
 @dataclass(frozen=True, slots=True)
