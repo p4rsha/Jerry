@@ -1,4 +1,26 @@
 import subprocess
+from enum import StrEnum
+
+# ---- generator commands ----
+CMD_UUID: str     = "xray uuid"
+CMD_VLESSENC: str = "xray vlessenc"
+CMD_X25519: str   = "xray x25519"
+CMD_SHORT_ID: str = "openssl rand -hex 8"
+
+CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
+
+
+class GenKeys(StrEnum):
+    uuid      = 'uuid'         # config: "id"                 link: the user ID, same text
+
+    vless_dec = 'vless_dec'    # config: "decryption"         the server string
+    vless_enc = 'vless_enc'    # link:   the client string
+
+    reality_prv  = 'real_prv'     # config: "privateKey"
+    reality_pbk  = 'real_pbk'     # link:   pbk
+
+    short_id  = 'short_id'     # config: "shortIds" (a list)  link: sid, same text
+
 
 
 def run_subprocess(command: str) -> str:
@@ -19,6 +41,16 @@ def run_subprocess(command: str) -> str:
         raise                      # same error again, so Jerry stops
 
     return com_output.stdout
+
+
+def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
+    com_outs: dict[str,str] = {}
+
+    for command in commands:
+        com_outs[command] = run_subprocess(command)
+
+    return com_outs
+
 
 
 if __name__ == "__main__":
