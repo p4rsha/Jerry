@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 import declarations
-from input_parser import INPUT_FILE_NAME, read_inputs , DictKeys
+from input_parser import cook_inputs, read_inputs, find_input_file, INPUT_FILE_NAME , CookedKeys
 
-USER_INPUTS: dict[str,str] = read_inputs(INPUT_FILE_NAME)
+
+
 
 
 #The config values, are categorized into 3 buckets. 
@@ -19,7 +20,7 @@ class Declared:
     inbound_security: str = declarations.INB_STR_SEC
 
     # ---- server config only: inbound ----
-    reality_port: int = declarations.REAL_PORT
+# FIND in INPUT PARSER    
 
     inbound_congestion: str = declarations.INB_SO_CONG
 
@@ -42,10 +43,17 @@ class Declared:
 
 
 
+COOKED_INPUTS: dict[str, str| tuple[str]] = cook_inputs(read_inputs(find_input_file(INPUT_FILE_NAME)))
 
 @dataclass(frozen=True, slots=True)
 class User_Input:
-    srv_ip : str = USER_INPUTS[DictKeys.srv_ip]
+    srv_ip: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_ip] # str
+    target: str | tuple[str] = COOKED_INPUTS[CookedKeys.target] # str
+    srv_names: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_names] #
+    sni: str | tuple[str] = COOKED_INPUTS[CookedKeys.sni] # str
+    dns_doh: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doh] #str
+    dns_doq: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doq] #str
+
 
 
 

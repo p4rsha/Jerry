@@ -1,9 +1,12 @@
 from pathlib import Path
 import json
 from enum import StrEnum
+from declarations import REAL_PORT
+
 
 
 INPUT_FILE_NAME:str = "dev_inputs.json"                                  # Need a var here since the dev inputs will change. TODO: Replace this with 'FILL_ME.json'
+
 
 class DictKeys(StrEnum):
     srv_ip = 'srv_ip'
@@ -12,9 +15,11 @@ class DictKeys(StrEnum):
 
 class CookedKeys(StrEnum):
     srv_ip    = 'srv_ip'       # link:   the host, unchanged
+
     target    = 'target'       # config: "<decoy>:443"
     srv_names = 'srv_names'    # config: ["<decoy>"]
     sni       = 'sni'          # link:   "<decoy>", unchanged
+
     dns_doh   = 'dns_doh'      # config: "https+local://dns.nextdns.io/<ID>"
     dns_doq   = 'dns_doq'      # config: "quic+local://<ID>.dns.nextdns.io"
 
@@ -32,10 +37,11 @@ def find_input_file(file_name: str) -> Path:
 
     return matches[0]
 
-def read_inputs(file_name:str) -> dict[str,str]:
+def read_inputs(inputs_path: Path) -> dict[str,str]:
 
     parsed_inputs: dict[str,str] = {}
-    with open(find_input_file(file_name), encoding="utf-8") as f:
+
+    with open(inputs_path, encoding="utf-8") as f:
         
 
         user_inputs: dict[str,str] = json.load(f)
@@ -47,22 +53,26 @@ def read_inputs(file_name:str) -> dict[str,str]:
     return parsed_inputs
 
 
-def cook_inputs(parsed_inputs: dict[str, str| list[str]]) -> dict[str,str]:
-    cooked_inputs: dict[str,str] = {}
+def cook_inputs(read_inputs: dict[str, str]) -> dict[str, str| tuple[str]]:
+    # Init
+    cooked_inputs: dict[str, str | tuple[str]] = {}
 
-    cooked_inputs[CookedKeys.srv_ip] = parsed_inputs[DictKeys.srv_ip]
+    #Fill
+    cooked_inputs[CookedKeys.srv_ip] = read_inputs[DictKeys.srv_ip]   # used by the URI cooker
 
-    cooked_inputs[CookedKeys.target] = f'{parsed_inputs[DictKeys.decoy]}:443'
-    cooked_inputs[CookedKeys.srv_names] = []
+    cooked_inputs[CookedKeys.target] = f'{read_inputs[DictKeys.decoy]}:{REAL_PORT}' #Reality Settings target
+    cooked_inputs[CookedKeys.srv_names] = (read_inputs[DictKeys.decoy],) #names -> names thingy
+    cooked_inputs[CookedKeys.sni] = read_inputs[DictKeys.decoy] #SNI used by URI
 
+    cooked_inputs[CookedKeys.dns_doh] = f"https+local://dns.nextdns.io/{read_inputs[DictKeys.nxt_id]}"
+    cooked_inputs[CookedKeys.dns_doq] = f"quic+local://{read_inputs[DictKeys.nxt_id]}.dns.nextdns.io"
 
-    cooked_inputs[CookedKeys.srv_names] = parsed_inputs[DictKeys.decoy]
+    return cooked_inputs
 
-    
 
 
 
 
 
 if __name__ == "__main__":
-    print(read_inputs(INPUT_FILE_NAME))
+    pass
