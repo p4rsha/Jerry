@@ -117,7 +117,7 @@ Every value has one of three sources: it is fixed by the design, supplied by the
 | `<SHORT ID>`                       | Generated       | `openssl rand -hex 8`. Also written into the client link.                                         |
 | `<ECH COVER NAMES>`                | Repository file | One entry for each row of `starter_config/ech_cover_names.csv`.                                   |
 
-The server's public address is a fourth user input. It is not part of the server configuration and appears only in the client link.
+The server's public address is a third user input. It is not part of the server configuration and appears only in the client link.
 
 All other values are fixed.
 

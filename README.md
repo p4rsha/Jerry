@@ -169,6 +169,7 @@ starter_config/
   uri_cooker.py             Builds the client link from the vault.
   exclusion_list_cooker.py  Builds the sniffing exclusion list from the fixed names and the CSV file.
   ech_cover_names.csv       The ECH cover names that sniffing must not act on.
+  FILL_ME.json              The template for the values the user provides.
 docs/                       The project's documentation.
 notes/                      The author's study notes.
 dev_notes.md                The version 1 checklist.

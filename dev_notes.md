@@ -13,7 +13,7 @@ These three block the code, so they come first.
 - [ ] **Where the generator commands run.** `xray uuid`, `xray vlessenc` and `xray x25519` need the Xray binary, and `openssl rand` needs OpenSSL. In version 2 they run on the server. Version 1 has no server connection.
   - *Your note:* "In V2 -> box exists, so , no need to install on local as well. In V1 -> need a work around"
   - One option raised earlier, not adopted: make Xray on the machine that runs Jerry a stated requirement, and call the commands there.
-- [ ] **How the user's answers are read.** Prompts in the terminal, a file, or both. `value_vault.py` still says "read off SOMEPLACE".
+- [x] **How the user's answers are read.** Decided on 2026-12-16: from a JSON file. `starter_config/FILL_ME.json` is the template. One part of Jerry reads the file and fills the vault. A second part, a command-line tool that asks the questions and writes the file, is optional for version 1.
 - [ ] **Where the output goes.** The name and location of the configuration file, and how the link is shown.
   - *Your note:* "`Jerry_Starter_Config`: goes to the server, Xray reads it" and "URI / QR: stays on my PC, shown in the terminal" (the QR code has since moved to version 2).
 
@@ -43,6 +43,10 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
   - *Your note:* "Make sure a big fat warning on the target input thing is displayed regarding the ASN point."
 - [ ] The decoy domain reaches all three places from one input: `target` (with `:443` appended), `serverNames`, and `sni` in the link.
 - [ ] The NextDNS profile ID. It is mandatory.
+- [ ] A function reads the input file and hands the three values to the vault's `User_Input`.
+- [ ] A missing file, a missing key or a value that is still a placeholder (`<...>`) stops Jerry with a clear error.
+- [ ] The path of the input file is fixed during development (`dev_inputs.json`, ignored by git). Before shipping, the user must be able to tell Jerry where their file is.
+- [ ] Optional for version 1: the command-line tool that asks the questions and writes the file.
 
 ## Quest 4: Generated values (`generate_values.py`)
 
@@ -93,7 +97,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 9: Finish the documentation
 
-- [ ] README: add a "Usage" section (the command, the questions Jerry asks, what it prints) and a "Requirements" section (the Python version, and whatever Quest 0 decided about Xray and OpenSSL).
+- [ ] README: add a "Usage" section (the command, how to fill in `FILL_ME.json`, what Jerry prints) and a "Requirements" section (the Python version, and whatever Quest 0 decided about Xray and OpenSSL). `pyproject.toml` says Python 3.13 or newer, because `uv` took the version it found. Decide whether that is the real minimum.
 - [ ] README: replace the status note at the top.
 - [ ] README: state that the starter configuration is known to work with Xray `v26.11.9`. This is the flag that the roadmap's maintenance section moves with each release.
 - [ ] Choose a license and add a `LICENSE` file. The repository is public and has none.
