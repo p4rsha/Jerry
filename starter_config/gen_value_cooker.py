@@ -58,6 +58,29 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     cooked_gen_vals[GenKeys.uuid] = com_outs[CMD_UUID]
     cooked_gen_vals[GenKeys.short_id] = com_outs[CMD_SHORT_ID]
 
+    x25519_split: list[str] = com_outs[CMD_X25519].splitlines()
+
+    if len(x25519_split) != 3:
+
+        raise Exception(
+            f"{CMD_X25519} produced unexpeced output format\n\n\n"
+  
+            f"Expected Shape: \n PrivateKey: \n Password (PublicKey): \n Hash32:\n "
+
+            f"Actual:\n {com_outs[CMD_X25519]}\n"
+        )
+
+    x25519_dict: dict[str,str] = {}
+
+    for line in x25519_split:
+        key_val: list[str] = line.split(": ")
+
+        x25519_dict[key_val[0]] = key_val[1]
+
+
+    cooked_gen_vals[GenKeys.reality_prv] = x25519_dict['PrivateKey']
+    cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict['Password (PublicKey)']
+
 
 
     return cooked_gen_vals
