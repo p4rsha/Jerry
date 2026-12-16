@@ -11,15 +11,15 @@ CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
 
 
 class GenKeys(StrEnum):
-    uuid      = 'uuid'         # config: "id"                 link: the user ID, same text
+    uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
 
-    vless_dec = 'vless_dec'    # config: "decryption"         the server string
-    vless_enc = 'vless_enc'    # link:   the client string
+    vless_dec   = 'vless_dec'      # config: "decryption"         the server string
+    vless_enc   = 'vless_enc'      # link:   the client string
 
-    reality_prv  = 'real_prv'     # config: "privateKey"
-    reality_pbk  = 'real_pbk'     # link:   pbk
+    reality_prv = 'reality_prv'    # config: "privateKey"
+    reality_pbk = 'reality_pbk'    # link:   pbk
 
-    short_id  = 'short_id'     # config: "shortIds" (a list)  link: sid, same text
+    short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
 
 
 
