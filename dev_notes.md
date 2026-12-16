@@ -63,7 +63,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 - [x] `Declared` holds the 12 plain values (`int`, `str`, `bool`) from `declarations.py`. Done at `3352b34`.
 - [x] `Declared`: three of the four list values are in (`sniffing_dest_override`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). A dataclass refuses a list as a default value, so they are declared as tuples. Done at `0e7d864`.
-- [x] `Declared`: the fourth, `sniffing_excluded`, is in. All 16 declared values are in the vault. Done at `4476132`.
+- [x] `Declared`: the fourth, `sniffing_excluded`, is in. All declared values are in the vault (15 fields since `54e6cf2`: the REALITY target port is used in `input_parser.py` instead). Done at `4476132`.
 - [x] `User_Input` holds its six values. Done at `54e6cf2`.
 - [ ] `Generated` holds every value listed for it under "Where the values come from" in the reference. Today it holds one sample (`uuid`).
 - [x] The two `dns` entries are built from the NextDNS profile ID, in `cook_inputs`. Done at `54e6cf2`.
