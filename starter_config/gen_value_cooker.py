@@ -9,6 +9,11 @@ CMD_SHORT_ID: str = "openssl rand -hex 8"
 
 CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
 
+# ---- labels in the output of xray x25519 ----
+# If Xray renames one, change it here. The guard and the lookup both follow.
+LBL_X25519_PRV: str = "PrivateKey"
+LBL_X25519_PBK: str = "Password (PublicKey)"
+
 
 class GenKeys(StrEnum):
     uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
@@ -65,8 +70,8 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
             f"{CMD_X25519} produced an unexpected output format.\n"
             "\n"
             "Expected 3 lines:\n"
-            "  PrivateKey: <value>\n"
-            "  Password (PublicKey): <value>\n"
+            f"  {LBL_X25519_PRV}: <value>\n"
+            f"  {LBL_X25519_PBK}: <value>\n"
             "  Hash32: <value>\n"
             "\n"
             f"Got {len(x25519_split)}:\n"
@@ -76,15 +81,31 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     x25519_dict: dict[str,str] = {}
 
     for line in x25519_split:
-        key_val: list[str] = line.split(": ")
+        key_val: list[str] = line.split(": ", 1)   # cut at the first ": " only
+
+        # Guard: a line that is not "<label>: <value>"
+        if len(key_val) != 2:
+            raise ValueError(
+                f"{CMD_X25519} printed a line that is not '<label>: <value>'.\n"
+                "\n"
+                f"The line: {line}"
+            )
 
         x25519_dict[key_val[0]] = key_val[1]
 
+    # Guard: both labels must be there before we ask for them
+    for label in (LBL_X25519_PRV, LBL_X25519_PBK):
+        if label not in x25519_dict:
+            raise ValueError(
+                f"{CMD_X25519} printed no line with the label '{label}'.\n"
+                "\n"
+                f"Labels found: {list(x25519_dict)}\n"
+                "\n"
+                "Xray may have changed its output. Compare 'xray version' with the version in Jerry's README."
+            )
 
-    cooked_gen_vals[GenKeys.reality_prv] = x25519_dict['PrivateKey']
-    cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict['Password (PublicKey)']
-
-
+    cooked_gen_vals[GenKeys.reality_prv] = x25519_dict[LBL_X25519_PRV]
+    cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict[LBL_X25519_PBK]
 
     return cooked_gen_vals
 
