@@ -40,7 +40,7 @@ def run_subprocess(command: str) -> str:
         print(e.stderr)
         raise                      # same error again, so Jerry stops
 
-    return com_output.stdout
+    return com_output.stdout.strip()
 
 
 def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
@@ -52,6 +52,19 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
     return com_outs
 
 
+def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
+    cooked_gen_vals: dict[str,str] = {}
+
+    cooked_gen_vals[GenKeys.uuid] = com_outs[CMD_UUID]
+    cooked_gen_vals[GenKeys.short_id] = com_outs[CMD_SHORT_ID]
+
+
+
+    return cooked_gen_vals
+
+
+
+    
 
 if __name__ == "__main__":
-    print(run_subprocess("xray uuid"))
+    print(run_and_capture(CMDS))
