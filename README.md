@@ -162,7 +162,7 @@ The configuration is an opinionated design for a direct setup with two nodes, a 
 starter_config/
   key_chain.py              The JSON keys of the configuration, one class for each JSON object.
   declarations.py           The values that are fixed by the design.
-  user_inputs.py            Reads the values the user provides.
+  input_parser.py           Reads the values the user provides.
   generate_values.py        Runs the commands that generate values.
   value_vault.py            Holds all values in one place: fixed, provided and generated.
   config_cooker.py          Builds the server configuration from the vault.

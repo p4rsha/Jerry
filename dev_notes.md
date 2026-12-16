@@ -36,13 +36,14 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [x] Fill the file. Two rows since `a723a52`: Cloudflare and Vercel, both with the form `domain`. Researched on 2026-12-15; no other provider was confirmed.
   - *Your note:* "Filling the file is a job for an AI agent: for each provider that deploys ECH, find its cover name and add a row. A row needs a source that states the name, and the date on which the source was read."
 
-## Quest 3: User inputs (`user_inputs.py`)
+## Quest 3: User inputs (`input_parser.py`)
 
 - [ ] The server's public IP address. It is used in the link only.
 - [ ] The decoy domain.
   - *Your note:* "Make sure a big fat warning on the target input thing is displayed regarding the ASN point."
 - [ ] The decoy domain reaches all three places from one input: `target` (with `:443` appended), `serverNames`, and `sni` in the link.
 - [ ] The NextDNS profile ID. It is mandatory.
+- [x] The input file is found by its name, and Jerry stops with an error when there is none or more than one. Done at `8852459`.
 - [ ] A function reads the input file and hands the three values to the vault's `User_Input`.
 - [ ] A missing file, a missing key or a value that is still a placeholder (`<...>`) stops Jerry with a clear error.
 - [ ] The path of the input file is fixed during development (`dev_inputs.json`, ignored by git). Before shipping, the user must be able to tell Jerry where their file is.
