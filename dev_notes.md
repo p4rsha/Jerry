@@ -38,13 +38,14 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 3: User inputs (`input_parser.py`)
 
-- [ ] The server's public IP address. It is used in the link only.
-- [ ] The decoy domain.
+- [x] The server's public IP address. It is used in the link only. In the vault as `srv_ip`.
+- [x] The decoy domain. Read from the file. The warning below is still open.
   - *Your note:* "Make sure a big fat warning on the target input thing is displayed regarding the ASN point."
-- [ ] The decoy domain reaches all three places from one input: `target` (with `:443` appended), `serverNames`, and `sni` in the link.
-- [ ] The NextDNS profile ID. It is mandatory.
+- [ ] The warning from the note above has a place where the user sees it.
+- [x] The decoy domain is cooked into its three values from one input: `target` (with the port from `REAL_PORT`), `srv_names` and `sni`. The two builders place them. Done at `54e6cf2`.
+- [x] The NextDNS profile ID. It is mandatory. Cooked into the two `dns` entries, `dns_doh` and `dns_doq`.
 - [x] The input file is found by its name, and Jerry stops with an error when there is none or more than one. Done at `8852459`.
-- [ ] A function reads the input file and hands the three values to the vault's `User_Input`.
+- [x] `read_inputs` reads the file, `cook_inputs` builds the six values, and the vault's `User_Input` holds them. Done at `54e6cf2`.
 - [ ] A missing file, a missing key or a value that is still a placeholder (`<...>`) stops Jerry with a clear error.
 - [ ] The path of the input file is fixed during development (`dev_inputs.json`, ignored by git). Before shipping, the user must be able to tell Jerry where their file is.
 - [ ] Optional for version 1: the command-line tool that asks the questions and writes the file.
@@ -63,8 +64,9 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [x] `Declared` holds the 12 plain values (`int`, `str`, `bool`) from `declarations.py`. Done at `3352b34`.
 - [x] `Declared`: three of the four list values are in (`sniffing_dest_override`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). A dataclass refuses a list as a default value, so they are declared as tuples. Done at `0e7d864`.
 - [x] `Declared`: the fourth, `sniffing_excluded`, is in. All 16 declared values are in the vault. Done at `4476132`.
-- [ ] `User_Input` and `Generated` hold every value listed for them under "Where the values come from" in the reference. Today each holds one sample (`decoy`, `uuid`).
-- [ ] The two `dns` entries are built from the NextDNS profile ID. Nothing for `dns` is declared yet.
+- [x] `User_Input` holds its six values. Done at `54e6cf2`.
+- [ ] `Generated` holds every value listed for it under "Where the values come from" in the reference. Today it holds one sample (`uuid`).
+- [x] The two `dns` entries are built from the NextDNS profile ID, in `cook_inputs`. Done at `54e6cf2`.
 
 ## Quest 6: The config builder (`config_cooker.py`)
 
