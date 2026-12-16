@@ -43,17 +43,18 @@ class Declared:
 
 
 
-COOKED_INPUTS: dict[str, str| tuple[str]] = cook_inputs(read_inputs(find_input_file(INPUT_FILE_NAME)))
+COOKED_INPUTS: dict[str, str] = cook_inputs(read_inputs(find_input_file(INPUT_FILE_NAME)))
 
 @dataclass(frozen=True, slots=True)
 class User_Input:
-    srv_ip: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_ip] # str
-    target: str | tuple[str] = COOKED_INPUTS[CookedKeys.target] # str
-    srv_names: str | tuple[str] = COOKED_INPUTS[CookedKeys.srv_names] #tuple[str]
-    sni: str | tuple[str] = COOKED_INPUTS[CookedKeys.sni] # str
-    dns_doh: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doh] #str
-    dns_doq: str | tuple[str] = COOKED_INPUTS[CookedKeys.dns_doq] #str
+    srv_ip: str  = COOKED_INPUTS[CookedKeys.srv_ip] 
+    target: str = COOKED_INPUTS[CookedKeys.target] 
 
+    srv_names: tuple[str] = (COOKED_INPUTS[CookedKeys.srv_names],) 
+
+    sni: str = COOKED_INPUTS[CookedKeys.sni] 
+    dns_doh: str = COOKED_INPUTS[CookedKeys.dns_doh] 
+    dns_doq: str = COOKED_INPUTS[CookedKeys.dns_doq] 
 
 
 

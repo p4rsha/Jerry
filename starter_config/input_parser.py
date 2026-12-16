@@ -53,15 +53,15 @@ def read_inputs(inputs_path: Path) -> dict[str,str]:
     return parsed_inputs
 
 
-def cook_inputs(read_inputs: dict[str, str]) -> dict[str, str| tuple[str]]:
+def cook_inputs(read_inputs: dict[str, str]) -> dict[str, str]:
     # Init
-    cooked_inputs: dict[str, str | tuple[str]] = {}
+    cooked_inputs: dict[str, str] = {}
 
     #Fill
     cooked_inputs[CookedKeys.srv_ip] = read_inputs[DictKeys.srv_ip]   # used by the URI cooker
 
     cooked_inputs[CookedKeys.target] = f'{read_inputs[DictKeys.decoy]}:{REAL_PORT}' #Reality Settings target
-    cooked_inputs[CookedKeys.srv_names] = (read_inputs[DictKeys.decoy],) #names -> names thingy
+    cooked_inputs[CookedKeys.srv_names] = read_inputs[DictKeys.decoy] #needs conversion in the vault
     cooked_inputs[CookedKeys.sni] = read_inputs[DictKeys.decoy] #SNI used by URI
 
     cooked_inputs[CookedKeys.dns_doh] = f"https+local://dns.nextdns.io/{read_inputs[DictKeys.nxt_id]}"
