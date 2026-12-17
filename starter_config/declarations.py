@@ -44,4 +44,6 @@ FRE_FW2_DLY: int = 0                                 # rule 2, close at once
 
 # ==================== Client link only ====================
 
-URI_TYPE: str = "tcp"   # 1.5.1  the link's name for the raw transport method
+URI_TYPE: str = "tcp"     # 1.5.1  the link's name for the raw transport method
+URI_FP: str = "chrome"    # the TLS fingerprint the client imitates. The share link standard demands fp with REALITY; chrome is its default.
+URI_NAME: str = "Jerry"   # the name the client application shows for the link

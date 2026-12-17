@@ -1,6 +1,9 @@
 # Dev & Testing stuff
 dev_inputs.json
 
+# Jerry's output: the server configuration holds the private key
+output/
+
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

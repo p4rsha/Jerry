@@ -98,9 +98,12 @@ class Dns(StrEnum):
 
 # ==================== Client link (URI) ====================
 
-# Only the parameters whose name differs from the server's key.
+# Only the parameters whose name differs from the server's key, or that the server does not have.
+# "flow" and "security" have the server's names, so the link builder takes them from the classes above.
 class URI(StrEnum):
-    TYPE = "type"   # the transport method. The server leaves "method" out (1.5.1).
-    SNI = "sni"     # the server name, from "serverNames" (1.5.4.4)
-    PBK = "pbk"     # the public key that belongs to "privateKey" (1.5.4.5)
-    SID = "sid"     # the short ID, from "shortIds" (1.5.4.9)
+    ENCRYPTION = "encryption"   # the VLESS Encryption client string. The server's key is "decryption" (1.4.3).
+    TYPE = "type"               # the transport method. The server leaves "method" out (1.5.1).
+    SNI = "sni"                 # the server name, from "serverNames" (1.5.4.4)
+    FP = "fp"                   # the TLS fingerprint the client imitates. Client only.
+    PBK = "pbk"                 # the public key that belongs to "privateKey" (1.5.4.5)
+    SID = "sid"                 # the short ID, from "shortIds" (1.5.4.9)

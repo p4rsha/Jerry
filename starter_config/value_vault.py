@@ -37,6 +37,8 @@ class Declared:
 
     # ---- client link only ----
     uri_type: str = declarations.URI_TYPE
+    uri_fingerprint: str = declarations.URI_FP
+    uri_name: str = declarations.URI_NAME
 
 
 COOKED_INPUTS: dict[str, str] = cook_inputs(read_inputs(find_input_file(INPUT_FILE_NAME)))
