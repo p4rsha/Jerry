@@ -76,7 +76,7 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [x] `Declared`: three of the four list values are in (`sniffing_dest_override`, `freedom_firewall1_ip`, `freedom_firewall2_ip`). A dataclass refuses a list as a default value, so they are declared as tuples. Done at `0e7d864`.
 - [x] `Declared`: the fourth, `sniffing_excluded`, is in. All declared values are in the vault (15 fields since `54e6cf2`: the REALITY target port is used in `input_parser.py` instead). Done at `4476132`.
 - [x] `User_Input` holds its six values. Done at `54e6cf2`.
-- [ ] `Generated` holds every value listed for it under "Where the values come from" in the reference. Today it holds one sample (`uuid`).
+- [x] `Generated` holds the six generated values (`uuid`, `shell_dec`, `shell_enc`, `reality_prv`, `reality_pbk`, `short_id`) and `short_ids`, the short ID as a tuple for the config's list. Done at `b1d09cc`. The commands run once when the vault is imported (`GENERATED_INPUTS = cook_gen_vals()`), so the configuration and the link get the same values. Checked: the vault prints all three classes; the key pair of a run was confirmed with `xray x25519 -i`; Pyright strict reports 0 errors on every file in `starter_config/`.
 - [ ] The vault's import line from `input_parser.py` is long (five names), and the one from `gen_value_cooker.py` will be too. Parked on 2026-12-16: look at importing again once the generated values are in. One function per source that does the whole job would cut each line to two names.
 - [x] The two `dns` entries are built from the NextDNS profile ID, in `cook_inputs`. Done at `54e6cf2`.
 
