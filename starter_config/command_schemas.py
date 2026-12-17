@@ -29,14 +29,32 @@ LBL_SHELL_ENC: str      = "encryption"
 
 
 # ---- value forms ----
-# Regex patterns. The checker wants the whole value to match, not a part of it.
-FORM_ANY: str   = r".*"
-FORM_UUID: str  = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"   # hex in groups of 8-4-4-4-12
-FORM_HEX16: str = r"[0-9a-f]{16}"                                                    # 8 bytes written as hex
-FORM_KEY32: str = r"[A-Za-z0-9_-]{43}"                                               # 32 bytes written as base64url, no padding
+# Regex patterns: what a value must look like. The checker wants the whole value to match, not a part of it.
+#
+# How to read one:
+#   [<characters>]   one character out of this set
+#   {<n>}            exactly n times
+#   .*               anything, any length
+#   \.               a real dot
 
-# The shell strings, as xray vlessenc prints them for the X25519 pair.
+# Lines Jerry does not use (the notice, the hash, the ML-KEM-768 lines): anything passes.
+FORM_ANY: str   = r".*"
+
+# xray uuid should print the UUID: hex in groups of 8-4-4-4-12.
+# Used in: the config ("id") and the link (the user ID).
+FORM_UUID: str  = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+# openssl rand -hex 8 should print the short ID: 8 random bytes, 2 hex characters each, so 16.
+# Used in: the config ("shortIds") and the link (sid).
+FORM_HEX16: str = r"[0-9a-f]{16}"
+
+# xray x25519 should print REALITY's private key and public key: 32 bytes each, written as base64url without padding, so 43 characters.
+# Used in: the config ("privateKey") and the link (pbk).
+FORM_KEY32: str = r"[A-Za-z0-9_-]{43}"
+
+# xray vlessenc should print the two shell strings of the X25519 pair in this form. Each ends in a key of the shape above.
 # The pair of the ML-KEM-768 block ends in a longer key, so it cannot pass as this form.
+# Used in: the config ("decryption", the server string) and the link (the client string).
 FORM_SHELL_DEC: str = rf"mlkem768x25519plus\.native\.600s\.{FORM_KEY32}"
 FORM_SHELL_ENC: str = rf"mlkem768x25519plus\.native\.0rtt\.{FORM_KEY32}"
 
