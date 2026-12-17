@@ -63,6 +63,21 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
     return com_outs
 
 
+
+def cook_xray_x25519(output:str , private_key_label:str , public_key_label: str) ->str:
+    # Output format (sample) as of 2026/12/17 , version XXXX : 3 lines 
+
+    # PrivateKey: ICp4Txvm5Pl_6hJcRH-fA4jW7A3OaQbXXpuJwsACZE8
+    # Password (PublicKey): mfcQOcjw_OHy4pAF78pY6RIdoZYbq3DFl5jL15Otn2o
+    # Hash32: 5vsdS6dbemmogMFSMvQZJxjaRUCqODr9Al8qIMK9O6k
+
+    out_put_lst: list[str] = output.split() # breaks it into 3 lines
+
+    print(out_put_lst)
+
+
+
+
 def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     cooked_gen_vals: dict[str,str] = {}
 
@@ -176,5 +191,4 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
 
 
 if __name__ == "__main__":
-    for key, value in cook_gen_vals(run_and_capture(CMDS)).items():
-        print(f"{key}: {value}")
+    print(cook_xray_x25519(run_and_capture(CMD_X25519),LBL_X25519_PRV,LBL_X25519_PBK))
