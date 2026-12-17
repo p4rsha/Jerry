@@ -42,7 +42,7 @@ class GenKeys(StrEnum):
 
 
 # ---- the name each kept line gets (same order as KEEP_LINES) ----
-KEEP_NAMES: dict[str, tuple[str, ...]] = {
+XRAY_TO_JERRY: dict[str, tuple[str, ...]] = {
     CMD_UUID:     (GenKeys.uuid,),
     CMD_SHORT_ID: (GenKeys.short_id,),
     CMD_X25519:   (GenKeys.reality_prv, GenKeys.reality_pbk),
@@ -91,7 +91,7 @@ def blob_cutter(cmd: str, checked_blob: list[str]) -> list[str]:
 def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
     
-    processed_blobs: dict[str, list[str]] = {}
+    xray_blobs: dict[str, list[str]] = {}
     
     for cmd_key in blobs:
 
@@ -106,44 +106,40 @@ def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
         # Keep the clea
 
-        processed_blobs[cmd_key] = blob_cutter(cmd_key, lines_lst)
+        xray_blobs[cmd_key] = blob_cutter(cmd_key, lines_lst)
 
-    return processed_blobs
-
-
+    return xray_blobs
 
 
-def line_cleaner(processed_blobs: dict[str, list[str]]) -> dict[str,str]:
+
+
+def xray_to_jerry(xray_blobs: dict[str, list[str]]) -> dict[str,str]:
     # Takes {<command>: <its kept lines>} and gives back the six values: {<GenKeys name>: <value>}
 
-    clean_dict: dict[str,str] = {}
+    jerry_format_dict: dict[str,str] = {}
 
-    for cmd_key in processed_blobs:
-        staged_lines: list[str] = processed_blobs[cmd_key]
-        names: tuple[str, ...] = KEEP_NAMES[cmd_key]           # the name of each kept line, same order
+    for cmd_key in xray_blobs:
+        staged_lines: list[str] = xray_blobs[cmd_key]
+        names: tuple[str, ...] = XRAY_TO_JERRY[cmd_key]           # the name of each kept line, same order
 
         for index in range(len(staged_lines)):
             line: str = staged_lines[index]
 
             # The value is what comes after the label.
             # A line without a label (UUID, short ID) does not split, so it is the value itself.
-            line_comps: list[str] = line.split(': ', 1)
-            value: str = line_comps[-1].strip('"')             # [-1] = the last item. The quotes are from xray vlessenc.
+            line_comp: list[str] = line.split(': ', 1)
+            value: str = line_comp[-1].strip('"')             # [-1] = the last item. The quotes are from xray vlessenc.
 
-            clean_dict[names[index]] = value
+            jerry_format_dict[names[index]] = value
 
-    return clean_dict
-
-
+    return jerry_format_dict
 
 
-def cook_xray_x25519(lines: list[str]) -> dict[str,str]:
 
+def cook_gen_vals(commands_tuple: tuple[str, ...] = CMDS) -> dict[str,str]:
 
-def cook_xray_vlessenc(lines: list[str]) -> dict[str,str]:
+    command_outputs: dict[str,str] = run_and_capture(commands_tuple)
 
+    xray_blobs: dict[str,list[str]] = output_blob_proc(command_outputs)
 
-def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
-
-
-    return cooked_gen_vals
+    return xray_to_jerry(xray_blobs)
