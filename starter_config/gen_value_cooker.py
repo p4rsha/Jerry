@@ -191,4 +191,4 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
 
 
 if __name__ == "__main__":
-    print(cook_xray_x25519(run_and_capture(CMD_X25519),LBL_X25519_PRV,LBL_X25519_PBK))
+    print(cook_xray_x25519(run_subprocess(CMD_X25519),LBL_X25519_PRV,LBL_X25519_PBK))
