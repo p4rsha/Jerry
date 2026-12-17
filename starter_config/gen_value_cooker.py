@@ -107,7 +107,6 @@ def cook_xray_x25519(input_command: str, output:str , private_key_label:str , pu
 
     output_lst: list[str] = output.splitlines() # breaks it into 3 lines
 
-    # Guard: the output has its 3 lines
     if len(output_lst) != 3:
         raise ValueError(
             f"{input_command} produced an unexpected output format.\n"
@@ -121,7 +120,8 @@ def cook_xray_x25519(input_command: str, output:str , private_key_label:str , pu
             f"{output}"
         )
 
-    return lines_to_dict(input_command, output_lst, (private_key_label, public_key_label))
+    # TODO (Parsa): hand output_lst and the two labels to lines_to_dict, and return the dict it gives back
+    raise NotImplementedError("cook_xray_x25519 is not finished yet")
 
 
 def cook_xray_vlessenc(input_command: str, output:str , authmode_label:str , dec_label:str , enc_label: str) -> dict[str,str]:
@@ -137,36 +137,9 @@ def cook_xray_vlessenc(input_command: str, output:str , authmode_label:str , dec
     # "decryption": "mlkem768x25519plus.native.600s.<a long string>"
     # "encryption": "mlkem768x25519plus.native.0rtt.<a very long string>"
 
-    output_lst: list[str] = output.splitlines()
-    clean_output_lst: list[str] = [line for line in output_lst if line != ""]   # doing this first, so a changed empty line does not shift the indexes
-
-    # After the notice line: the X25519 block. Its marker line, then the pair.
-    x25519_block: list[str] = clean_output_lst[1:4]
-
-    # Guard: the block has its 3 lines
-    if len(x25519_block) != 3:
-        raise ValueError(
-            f"{input_command} produced an unexpected output format.\n"
-            "\n"
-            "Expected, after the notice line:\n"
-            f"  {authmode_label}...\n"
-            f'  "{dec_label}": "<value>"\n'
-            f'  "{enc_label}": "<value>"\n'
-            "\n"
-            "Got:\n"
-            f"{output}"
-        )
-
-    # Guard: it is the X25519 block, not the ML-KEM-768 one
-    if not x25519_block[0].startswith(authmode_label):
-        raise ValueError(
-            f"{input_command} did not print the X25519 block where Jerry expects it.\n"
-            "\n"
-            f"Expected a line that starts with: {authmode_label}\n"
-            f"Got: {x25519_block[0]}"
-        )
-
-    return lines_to_dict(input_command, x25519_block[1:], (dec_label, enc_label))   # [1:] skips the marker line
+    # TODO (Parsa): take the X25519 block out of the output, check its marker line,
+    #               then hand the 2 lines of the pair and the two labels to lines_to_dict
+    raise NotImplementedError("cook_xray_vlessenc is not finished yet")
 
 
 def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
@@ -177,16 +150,10 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     cooked_gen_vals[GenKeys.short_id] = com_outs[CMD_SHORT_ID]
 
     # ---- xray x25519: REALITY's pair ----
-    x25519_dict: dict[str,str] = cook_xray_x25519(CMD_X25519, com_outs[CMD_X25519], LBL_X25519_PRV, LBL_X25519_PBK)
-
-    cooked_gen_vals[GenKeys.reality_prv] = x25519_dict[LBL_X25519_PRV]
-    cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict[LBL_X25519_PBK]
+    # TODO (Parsa): call cook_xray_x25519, then fill GenKeys.reality_prv and GenKeys.reality_pbk
 
     # ---- xray vlessenc: the shell's pair ----
-    vlessenc_dict: dict[str,str] = cook_xray_vlessenc(CMD_VLESSENC, com_outs[CMD_VLESSENC], LBL_SHELL_AUTHMODE, LBL_SHELL_DEC, LBL_SHELL_ENC)
-
-    cooked_gen_vals[GenKeys.shell_dec] = vlessenc_dict[LBL_SHELL_DEC]
-    cooked_gen_vals[GenKeys.shell_enc] = vlessenc_dict[LBL_SHELL_ENC]
+    # TODO (Parsa): call cook_xray_vlessenc, then fill GenKeys.shell_dec and GenKeys.shell_enc
 
     return cooked_gen_vals
 
