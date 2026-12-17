@@ -1,26 +1,20 @@
 import subprocess
 from enum import StrEnum
 
-# ---- generator commands ----
-CMD_UUID: str     = "xray uuid"
-CMD_VLESSENC: str = "xray vlessenc"
-CMD_X25519: str   = "xray x25519"
-CMD_SHORT_ID: str = "openssl rand -hex 8"
+from command_schemas import (
+    CMDS,
+    CMD_UUID,
+    CMD_SHORT_ID,
+    # CMD_X25519, CMD_VLESSENC,           # TODO (Parsa): take the # away once your cookers use them
+    # LBL_X25519_PRV, LBL_X25519_PBK,
+    # LBL_SHELL_DEC, LBL_SHELL_ENC,
+)
+from schema_checker import check_outputs
 
-CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
-
-
-# ---- labels in the output of xray x25519 ----
-# If Xray renames one, change it here. The guard and the lookup both follow.
-LBL_X25519_PRV: str = "PrivateKey"
-LBL_X25519_PBK: str = "Password (PublicKey)"
-
-# ---- labels in the output of xray vlessenc ----
-# "shell" = VLESS Encryption, the layer inside REALITY (study notes, frame 1.4.3)
-LBL_SHELL_AUTHMODE: str = "Authentication: X25519"   # the first line of the block we take
-LBL_SHELL_DEC: str      = "decryption"
-LBL_SHELL_ENC: str      = "encryption"
-
+# Runs the generator commands and cooks their output into the six generated values.
+#
+# The shape of each output is declared in command_schemas.py and checked by schema_checker.py.
+# So this file holds no guards: cooking starts from lines that were already checked.
 
 
 class GenKeys(StrEnum):
@@ -33,11 +27,6 @@ class GenKeys(StrEnum):
     reality_pbk = 'reality_pbk'    # link:   pbk
 
     short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
-
-
-
-def schema_checker(command:str):
-
 
 
 
@@ -71,95 +60,45 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
 
 
 
-
-
-def lines_to_dict(input_command: str, lines: list[str], labels: tuple[str, ...]) -> dict[str,str]:
+def lines_to_dict(lines: list[str]) -> dict[str,str]:
     # The part that xray x25519 and xray vlessenc share.
     # Takes lines of the shape '<label>: <value>' and gives back {<label>: <value>}.
     # Quotes around a label or a value are removed (vlessenc prints them, x25519 does not).
+    #
+    # No guards here. Only hand it lines that the checker has seen start with '<label>: '.
 
-    #init
     lines_dict: dict[str,str] = {}
 
     for line in lines:
-        out_line_comps: list[str] = line.split(': ', 1)         # for every line, split the label and the value, at the first ': ' only
-
-        # Guard: a line that is not "<label>: <value>"
-        if len(out_line_comps) != 2:
-            raise ValueError(
-                f"{input_command} printed a line that does not follow the expected format '<label>: <value>'.\n"
-                "\n"
-                f"The line: {line}"
-            )
-
+        out_line_comps: list[str] = line.split(': ', 1)         # split the label and the value, at the first ': ' only
         lines_dict[out_line_comps[0].strip('"')] = out_line_comps[1].strip('"')
-
-    # Guard: check to make sure that all of the labels are in fact inside the dict
-    for label in labels:
-        if label not in lines_dict:
-            raise ValueError(
-                f"{input_command} printed no line with the label '{label}'.\n"
-                "\n"
-                f"Labels found: {list(lines_dict)}\n"
-                "\n"
-                "Xray may have changed its output. Compare 'xray version' with the version in Jerry's README."
-            )
 
     return lines_dict
 
 
 
+def cook_xray_x25519(lines: list[str]) -> dict[str,str]:
+    # lines: the checked lines of xray x25519. Their order and labels: X25519_SCHEMA in command_schemas.py
 
-def cook_xray_x25519(input_command: str, output:str , private_key_label:str , public_key_label: str) -> dict[str,str]:
-    # Output format (sample) as of 2026/12/17 , Xray 26.11.9 : 3 lines
-
-    # PrivateKey: ICp4Txvm5Pl_6hJcRH-fA4jW7A3OaQbXXpuJwsACZE8
-    # Password (PublicKey): mfcQOcjw_OHy4pAF78pY6RIdoZYbq3DFl5jL15Otn2o
-    # Hash32: 5vsdS6dbemmogMFSMvQZJxjaRUCqODr9Al8qIMK9O6k
-
-    output_lst: list[str] = output.splitlines() # breaks it into 3 lines
-
-    if len(output_lst) != 3:
-        raise ValueError(
-            f"{input_command} produced an unexpected output format.\n"
-            "\n"
-            "Expected 3 lines:\n"
-            f"  {private_key_label}: <value>\n"
-            f"  {public_key_label}: <value>\n"
-            "  Hash32: <value>\n"
-            "\n"
-            f"Got {len(output_lst)} lines:\n"
-            f"{output}"
-        )
-
-    # TODO (Parsa): hand output_lst and the two labels to lines_to_dict, and return the dict it gives back
-    raise NotImplementedError("cook_xray_x25519 is not finished yet")
+    # TODO (Parsa)
+    raise NotImplementedError("cook_xray_x25519 is not written yet")
 
 
-def cook_xray_vlessenc(input_command: str, output:str , authmode_label:str , dec_label:str , enc_label: str) -> dict[str,str]:
-    # Output format (sample) as of 2026/12/17 , Xray 26.11.9 : 9 lines, 2 of them empty
+def cook_xray_vlessenc(lines: list[str]) -> dict[str,str]:
+    # lines: the checked lines of xray vlessenc. Their order and labels: VLESSENC_SCHEMA in command_schemas.py
 
-    # Choose one Authentication to use, do not mix them. Ephemeral key exchange is Post-Quantum safe anyway.
-    #
-    # Authentication: X25519, not Post-Quantum
-    # "decryption": "mlkem768x25519plus.native.600s.<the server string>"
-    # "encryption": "mlkem768x25519plus.native.0rtt.<the client string>"
-    #
-    # Authentication: ML-KEM-768, Post-Quantum
-    # "decryption": "mlkem768x25519plus.native.600s.<a long string>"
-    # "encryption": "mlkem768x25519plus.native.0rtt.<a very long string>"
-
-    # TODO (Parsa): take the X25519 block out of the output, check its marker line,
-    #               then hand the 2 lines of the pair and the two labels to lines_to_dict
-    raise NotImplementedError("cook_xray_vlessenc is not finished yet")
+    # TODO (Parsa)
+    raise NotImplementedError("cook_xray_vlessenc is not written yet")
 
 
 def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
+    checked: dict[str, list[str]] = check_outputs(com_outs)   # {command: its checked lines}. Raises SchemaError if a shape is wrong.
+
     cooked_gen_vals: dict[str,str] = {}
 
     # ---- the two that are the whole text ----
-    cooked_gen_vals[GenKeys.uuid] = com_outs[CMD_UUID]
-    cooked_gen_vals[GenKeys.short_id] = com_outs[CMD_SHORT_ID]
+    cooked_gen_vals[GenKeys.uuid] = checked[CMD_UUID][0]
+    cooked_gen_vals[GenKeys.short_id] = checked[CMD_SHORT_ID][0]
 
     # ---- xray x25519: REALITY's pair ----
     # TODO (Parsa): call cook_xray_x25519, then fill GenKeys.reality_prv and GenKeys.reality_pbk
