@@ -16,7 +16,7 @@ These three block the code, so they come first.
   - The steps: download `Xray-linux-64.zip` and its `.dgst` from the release page, compare the SHA-256, `unzip`, then `sudo install -m 755 xray /usr/local/bin/xray`, `sudo install -d -m 755 /usr/local/share/xray`, `sudo install -m 644 geoip.dat geosite.dat /usr/local/share/xray/`. Check with `xray version`.
   - `openssl rand` still needs OpenSSL on that machine.
 - [x] **How the user's answers are read.** Decided on 2026-12-16: from a JSON file. `starter_config/FILL_ME.json` is the template. One part of Jerry reads the file and fills the vault. A second part, a command-line tool that asks the questions and writes the file, is optional for version 1.
-- [ ] **Where the output goes.** The name and location of the configuration file, and how the link is shown.
+- [x] **Where the output goes.** Set on 2026-12-17 by Claude, as part of the last stretch you handed over; change it if you want it otherwise. The configuration is written to `output/config.json` at the root of the repository (the folder is ignored by git, the file is readable by its owner only). The link is printed in the terminal and written nowhere.
   - *Your note:* "`Jerry_Starter_Config`: goes to the server, Xray reads it" and "URI / QR: stays on my PC, shown in the terminal" (the QR code has since moved to version 2).
 
 ## Quest 1: Repair what exists
@@ -43,13 +43,13 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 - [x] The server's public IP address. It is used in the link only. In the vault as `srv_ip`.
 - [x] The decoy domain. Read from the file. The warning below is still open.
   - *Your note:* "Make sure a big fat warning on the target input thing is displayed regarding the ASN point."
-- [ ] The warning from the note above has a place where the user sees it.
+- [x] The warning from the note above has a place where the user sees it: `main.py` prints it after every run, with the decoy domain that was chosen. Done at `e8e9812`.
 - [x] The decoy domain is cooked into its three values from one input: `target` (with the port from `REAL_PORT`), `srv_names` and `sni`. The two builders place them. Done at `54e6cf2`.
 - [x] The NextDNS profile ID. It is mandatory. Cooked into the two `dns` entries, `dns_doh` and `dns_doq`.
 - [x] The input file is found by its name, and Jerry stops with an error when there is none or more than one. Done at `8852459`.
 - [x] `read_inputs` reads the file, `cook_inputs` builds the six values, and the vault's `User_Input` holds them. Done at `54e6cf2`.
 - [ ] A missing file, a missing key or a value that is still a placeholder (`<...>`) stops Jerry with a clear error.
-- [ ] The path of the input file is fixed during development (`dev_inputs.json`, ignored by git). Before shipping, the user must be able to tell Jerry where their file is.
+- [ ] The input file is still found by the name `dev_inputs.json` (ignored by git). The README tells the user to copy `FILL_ME.json` to that name. Open: a better name, or a way for the user to tell Jerry where their file is. Do not read `FILL_ME.json` itself: it is tracked by git, so real values in it could be committed.
 - [ ] Optional for version 1: the command-line tool that asks the questions and writes the file.
 
 ## Quest 4: Generated values (`command_schemas.py`, `schema_checker.py`, `gen_value_cooker.py`)
@@ -82,25 +82,26 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 6: The config builder (`config_cooker.py`)
 
-- [ ] It reads the vault and builds the configuration, with the keys taken from `key_chain.py`.
-- [ ] Its output equals "The complete configuration" in the reference, key for key, with the placeholders filled in.
-- [ ] Xray accepts the output: `xray run -test -c <file>` reports no error.
+- [x] It reads the vault and builds the configuration, with the keys taken from `key_chain.py`. Written by Claude at your request (2026-12-17), done at `e8e9812`: `cook_inbound`, `cook_outbound`, `cook_dns`, `cook_config`, `config_to_json`.
+- [x] Its output equals "The complete configuration" in the reference, key for key and in the same order, with the placeholders filled in. Compared by a script: 29 values in the reference, the same 29 in the output plus one more exclusion entry (the CSV has two rows, the reference shows one placeholder).
+- [x] Xray accepts the output: `xray run -test -c <file>` reports `Configuration OK.` (Xray `v26.11.9`).
 
 ## Quest 7: The link builder (`uri_cooker.py`)
 
-- [ ] **Confirm the parameter list first.** Read the [share link standard](https://github.com/XTLS/Xray-core/discussions/716) and list every parameter that a VLESS link with REALITY and Vision needs, with its exact name. Known so far: `type`, `security`, `sni`, `pbk`, `sid`, the flow and the VLESS Encryption client string. Not decided: `fp` (the fingerprint) and `spx`. According to the earlier review, which was not rechecked, `fp` is required when `security` is `reality`.
-- [ ] The `URI` class in `key_chain.py` holds every parameter whose name differs from the server's key. Today it holds `type`, `sni`, `pbk` and `sid`.
-- [ ] The table under "The client link" in the reference shows the final list.
-- [ ] It reads the same vault and builds the link.
-- [ ] `type=tcp` is always written.
+- [x] **The parameter list, confirmed against the [share link standard](https://github.com/XTLS/Xray-core/discussions/716) on 2026-12-17** (read through a stored copy of the page from 2026-10-23). The link is `vless://<user ID>@<address>:<port>?<parameters>#<name>`, every value escaped. Jerry writes eight parameters: `encryption` (the VLESS Encryption client string; the standard's default is `none`), `flow`, `type`, `security`, `sni`, `fp`, `pbk`, `sid`. `fp` cannot be omitted with REALITY; Jerry writes the standard's default, `chrome` (`URI_FP` in `declarations.py`, change it there). `spx` and `pqv` may be empty, so they are left out. An IPv6 address goes in square brackets. The name after `#` is `Jerry` (`URI_NAME`).
+- [x] The `URI` class in `key_chain.py` holds every parameter whose name differs from the server's key or that the server does not have: `encryption`, `type`, `sni`, `fp`, `pbk`, `sid`. `flow` and `security` come from the server's classes.
+- [x] The table under "The client link" in the reference shows the final list.
+- [x] It reads the same vault and builds the link. Written by Claude at your request (2026-12-17), done at `e8e9812`: `cook_host`, `cook_params`, `cook_uri`.
+- [x] `type=tcp` is always written.
   - *Your note:* "THE CLIENT NEEDS type = tcp!"
-- [ ] `sni=<decoy domain>` is always written. Without it the client falls back to the server's IP address and fails the name check.
-- [ ] `security=reality` is always written. Without it the standard defaults to `none`.
-- [ ] The link carries every row of the table under "The client link" in the reference, as completed by the first box of this quest.
+- [x] `sni=<decoy domain>` is always written. Without it the client falls back to the server's IP address and fails the name check.
+- [x] `security=reality` is always written. Without it the standard defaults to `none`.
+- [x] The link carries every row of the table under "The client link" in the reference. Checked by a script that reads the link back: each parameter equals its counterpart in the configuration of the same run, and `pbk` is the public key that `xray x25519 -i` derives from the configuration's private key.
 - [ ] A client application imports the link without an error.
 
 ## Quest 8: Prove it on a real server
 
+- [x] **A connection on one machine (2026-12-17, Claude's test environment, no server):** Xray ran once as the server with Jerry's configuration and once as a client whose configuration was built from the link's values alone. Only `target` was pointed at a local TLS 1.3 server in place of the decoy site. The server accepted the client's requests, so the two sides match. A request to `127.0.0.1` was refused by the built-in default for private addresses, and a TCP request to an address in Iran was blocked by rule 1. Not shown: a complete exchange with a public site, because the test environment has no route to public addresses. The boxes below still need a real server.
 - [ ] Install Xray `v26.11.9` on a fresh server, and confirm that `geoip.dat` is in Xray's resource directory.
 - [ ] TCP port 443 is open in the server's firewall and in the provider's packet filter.
 - [ ] Xray starts with Jerry's configuration.
@@ -113,9 +114,9 @@ The list for `domainsExcluded` has two parts: the manual's three names, declared
 
 ## Quest 9: Finish the documentation
 
-- [ ] README: add a "Usage" section (the command, how to fill in `FILL_ME.json`, what Jerry prints) and a "Requirements" section (the Python version, Xray `v26.11.9` reachable as plain `xray` with the install steps from Quest 0, and OpenSSL). `pyproject.toml` says Python 3.13 or newer, because `uv` took the version it found. Decide whether that is the real minimum.
-- [ ] README: replace the status note at the top.
-- [ ] README: state that the starter configuration is known to work with Xray `v26.11.9`. This is the flag that the roadmap's maintenance section moves with each release.
+- [x] README: "Requirements" and "Usage" sections added on 2026-12-17 (Python 3.13 or newer as `pyproject.toml` says, Xray `v26.11.9` as plain `xray` with the install steps from Quest 0, OpenSSL; the copy of `FILL_ME.json`, the command `python starter_config/main.py`, what Jerry writes and prints). Open: whether Python 3.13 is the real minimum.
+- [x] README: the status note at the top is replaced. It says what was tested and that a live server has not been tried.
+- [ ] README: state that the starter configuration is known to work with Xray `v26.11.9`. Today the README says that Xray `v26.11.9` accepts it and that a connection worked on one machine. "Known to work" waits for Quest 8. This is the flag that the roadmap's maintenance section moves with each release.
 - [ ] Choose a license and add a `LICENSE` file. The repository is public and has none.
 
 ## Quest 10: Ship

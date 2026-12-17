@@ -490,11 +490,12 @@ The link carries the client's end of every value that must match the server:
 | ----------------------- | ----------------------------------- | ------------------------------------------------ |
 | Server address and port | The user's server address, port `443` | [`port`](#port)                                |
 | User ID                 | The generated UUID                  | [`users`](#users)                                |
-| Flow                    | `xtls-rprx-vision`                  | [`flow`](#flow)                                  |
-| VLESS Encryption        | The client string of the X25519 pair | [`decryption`](#decryption)                     |
+| `flow`                  | `xtls-rprx-vision`                  | [`flow`](#flow)                                  |
+| `encryption`            | The client string of the X25519 pair | [`decryption`](#decryption)                     |
 | `type`                  | `tcp`                               | The transport method, `raw`, which the server leaves at its default |
 | `security`              | `reality`                           | [`security`](#security)                          |
 | `sni`                   | The decoy domain                    | [`serverNames`](#servernames)                    |
+| `fp`                    | `chrome`                            | None. It is the TLS fingerprint that the client imitates. |
 | `pbk`                   | The REALITY public key              | [`privateKey`](#privatekey)                      |
 | `sid`                   | The short ID                        | [`shortIds`](#shortids)                          |
 
@@ -503,6 +504,8 @@ Three parameters are always written, although the standard would allow them to b
 - **`type=tcp`:** `tcp` is the former name of the `raw` transport method. The share link standard was not renamed, so the link uses `tcp`. Writing it explicitly keeps the link independent of any application's fallback.
 - **`security=reality`:** the standard defaults to `none`.
 - **`sni`:** the standard falls back to the server's address, which is an IP address.
+
+`fp` is written because the standard does not allow it to be omitted when `security` is `reality`. `chrome` is the standard's default value. `spx` and `pqv` may be empty according to the standard, and Jerry leaves them out. The link ends with a name for the client application to show, `#Jerry`.
 
 ## Fields left at their defaults
 
@@ -550,6 +553,7 @@ The steps to take in this repository on that day are listed in the [roadmap](v2-
 
 - **Checked against the release source (2026-12-15):** every key in the complete configuration exists in `infra/conf` at `v26.11.9` (for the spelling of `tcpcongestion`, see its entry). The files that define the VLESS inbound fields, the REALITY settings, the socket options, the sniffing object and the DNS object have identical field lists at `v26.11.9` and on `main`.
 - **Checked against the manual:** the behaviour described in each entry, during the review of 2026-12-03 to 2026-12-14.
+- **Checked with Xray `v26.11.9` on one machine (2026-12-17):** `xray run -test` accepts the configuration that Jerry writes. In a second test, a client configuration built from the values of the link alone connected to a server that ran Jerry's configuration, with a local TLS 1.3 server in place of the decoy site. The server accepted the client's requests, which shows that the user ID, the flow, the VLESS Encryption pair, the REALITY key pair, the short ID and the server name of the two sides match. A request to a private address was refused by the built-in default of `finalRules`, and a TCP request to an address in Iran was blocked by rule 1. The test environment had no route to public addresses, so a complete exchange with a public site was not observed.
 - **Not yet verified on a running server:**
   - that NextDNS answers a blocked name with `0.0.0.0`, and that the connection is then closed at once by rule 2;
   - that a UDP flow whose later packets go to an Iranian address is blocked by rule 1;
