@@ -85,7 +85,6 @@ def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
     processed_blobs: dict[str, list[str]] = {}
     
     for cmd_key in blobs:
-        clean_list: list[str] = []
 
         blob: str = blobs[cmd_key]
 
@@ -98,18 +97,32 @@ def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
         # Keep the clea
 
-        processed_blobs[cmd_key] = blob_cutter(cmd_key, clean_list)
+        processed_blobs[cmd_key] = blob_cutter(cmd_key, lines_lst)
 
     return processed_blobs
 
 
 
-        
+
+def line_cleaner(processed_blobs: dict[str, list[str]]) -> dict[str,str]:
+
+    clean_dict: dict[str,str] = {}
+
+    for cmd_key in processed_blobs:
+        staged_lines: list[str] = processed_blobs[cmd_key]
+
+        for line in staged_lines:
+            line_comps: list[str] = line.split(': ', 1)
+
+            # check?
+
+            clean_dict[cmd_key] = line_comps[1]
+
+    return clean_dict
 
 
 
 
-def line_cooker(lines: list[str]) -> dict[str,str]:
         
 
 
