@@ -9,7 +9,19 @@ from command_schemas import (
     LBL_X25519_PRV, LBL_X25519_PBK,
     LBL_SHELL_DEC, LBL_SHELL_ENC,
 )
-from schema_checker import check_outputs
+
+# ---- the lines Jerry keeps from each output (index in the list of lines, empty lines removed) ----
+KEEP_LINES: dict[str, tuple[int, ...]] = {
+    CMD_UUID:     (0,),      # the UUID
+    CMD_SHORT_ID: (0,),      # the short ID
+    CMD_X25519:   (0, 1),    # private key line, public key line
+    CMD_VLESSENC: (2, 3),    # "decryption" line, "encryption" line
+}
+
+
+
+
+from schema_checker import check_lines
 
 # Runs the generator commands and cooks their output into the six generated values.
 #
@@ -59,11 +71,22 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
     return com_outs
 
 
+def blob_cutter(cmd: str, checked_blob: list[str]) -> list[str]:
+    kept: list[str] = []
+
+    for index in KEEP_LINES[cmd]:
+        kept.append(checked_blob[index])
+
+    return kept
+
 def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
-    checked_raw_lines: dict[str, list[str]] = {}
+    
+    processed_blobs: dict[str, list[str]] = {}
     
     for cmd_key in blobs:
+        clean_list: list[str] = []
+
         blob: str = blobs[cmd_key]
 
         # Cut
@@ -71,6 +94,16 @@ def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
         # remove empty
         lines_lst = [line for line in lines_lst if line != ""]
         # check
+        check_lines(cmd_key, lines_lst)
+
+        # Keep the clea
+
+        processed_blobs[cmd_key] = blob_cutter(cmd_key, clean_list)
+
+    return processed_blobs
+
+
+
         
 
 
