@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 import declarations
 from input_parser import cook_inputs, read_inputs, find_input_file, INPUT_FILE_NAME, CookedKeys
+from gen_value_cooker import cook_gen_vals
+from command_schemas import GenKeys
 
 
 # The config values, are categorized into 3 buckets.
@@ -51,10 +53,21 @@ class User_Input:
     dns_doq: str = COOKED_INPUTS[CookedKeys.dns_doq]
 
 
+
+GENERATED_INPUTS: dict[str,str] = cook_gen_vals()
+
 @dataclass(frozen=True, slots=True)
 class Generated:
-    uuid: str
+    uuid: str = GENERATED_INPUTS[GenKeys.uuid]
 
+    shell_dec: str = GENERATED_INPUTS[GenKeys.shell_dec]
+    shell_enc: str = GENERATED_INPUTS[GenKeys.shell_enc]
+
+    reality_prv: str = GENERATED_INPUTS[GenKeys.reality_prv]
+    reality_pbk: str = GENERATED_INPUTS[GenKeys.reality_pbk]
+
+    short_id: str = GENERATED_INPUTS[GenKeys.short_id]                 # link: sid
+    short_ids: tuple[str] = (GENERATED_INPUTS[GenKeys.short_id],)      # config: "shortIds", the list form
 
 # Bring them together here
 @dataclass(frozen=True, slots=True)
@@ -67,3 +80,6 @@ class Value:
 if __name__ == "__main__":
     print(Declared())
     print(User_Input())
+    print(Generated())
+
+    print(Value(Declared(), User_Input(), Generated()))
