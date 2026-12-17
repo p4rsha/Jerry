@@ -59,8 +59,26 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
     return com_outs
 
 
+def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
-def lines_to_dict(lines: list[str]) -> dict[str,str]:
+    checked_raw_lines: dict[str, list[str]] = {}
+    
+    for cmd_key in blobs:
+        blob: str = blobs[cmd_key]
+
+        # Cut
+        lines_lst: list[str] = blob.splitlines()
+        # remove empty
+        lines_lst = [line for line in lines_lst if line != ""]
+        # check
+        
+
+
+
+
+def line_cooker(lines: list[str]) -> dict[str,str]:
+        
+
 
 
 
