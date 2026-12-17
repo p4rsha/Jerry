@@ -64,16 +64,74 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
 
 
 
-def cook_xray_x25519(output:str , private_key_label:str , public_key_label: str) ->str:
+def cook_xray_x25519(input_command: str, output:str , private_key_label:str , public_key_label: str) -> dict[str,str]:
     # Output format (sample) as of 2026/12/17 , version XXXX : 3 lines 
 
     # PrivateKey: ICp4Txvm5Pl_6hJcRH-fA4jW7A3OaQbXXpuJwsACZE8
     # Password (PublicKey): mfcQOcjw_OHy4pAF78pY6RIdoZYbq3DFl5jL15Otn2o
     # Hash32: 5vsdS6dbemmogMFSMvQZJxjaRUCqODr9Al8qIMK9O6k
 
-    out_put_lst: list[str] = output.split() # breaks it into 3 lines
+    #init
+    xray_25519_dict: dict[str,str] = {}
 
-    print(out_put_lst)
+    output_lst: list[str] = output.splitlines() # breaks it into 3 lines
+
+    if len(output_lst) != 3:
+
+        raise ValueError(
+            
+            f"{input_command} produced an unexpected output format.\n"
+
+            "\n"
+            "Expected 3 lines:\n"
+            f"  {private_key_label}: <value>\n"
+            f"  {public_key_label}: <value>\n"
+            "  Hash32: <value>\n"
+            "\n"
+            f"Got {len(output_lst)} lines:\n"
+            f"{output}"
+        )
+
+    # Guard: a line that is not "<label>: <value>"
+    for line in output_lst:
+        out_line_comps: list[str] = line.split(': ', 1)         # for every line, split the titles and value
+
+        if len(out_line_comps) != 2:
+
+            raise ValueError(
+                f"{input_command} printed a line that does not follow the expected format '<label>: <value>'.\n"
+                "\n"
+                f"The line: {line}"
+            )
+
+    # Guard : Check to make sure that both of the labels are in fact inside the dict 
+
+    for label in (private_key_label, public_key_label):
+        if label not in output_lst:
+            
+            raise ValueError(
+                f"{input_command} printed no line with the label '{label}'.\n"
+                "\n"
+                f"Labels found: {list(x25519_dict)}\n"
+                "\n"
+                "Xray may have changed its output. Compare 'xray version' with the version in Jerry's README."
+            )
+
+
+    
+
+
+
+
+
+    return xray_25519_dict
+    
+
+
+    
+
+
+    #print(out_put_lst)
 
 
 
@@ -84,46 +142,20 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     cooked_gen_vals[GenKeys.uuid] = com_outs[CMD_UUID]
     cooked_gen_vals[GenKeys.short_id] = com_outs[CMD_SHORT_ID]
 
-    x25519_split: list[str] = com_outs[CMD_X25519].splitlines()
+    x25519_split: list[str] = com_outs[CMD_X25519].splitlines() #
 
-    if len(x25519_split) != 3:
-        raise ValueError(
-            f"{CMD_X25519} produced an unexpected output format.\n"
-            "\n"
-            "Expected 3 lines:\n"
-            f"  {LBL_X25519_PRV}: <value>\n"
-            f"  {LBL_X25519_PBK}: <value>\n"
-            "  Hash32: <value>\n"
-            "\n"
-            f"Got {len(x25519_split)}:\n"
-            f"{com_outs[CMD_X25519]}"
-        )
 
     x25519_dict: dict[str,str] = {}
 
     for line in x25519_split:
         key_val: list[str] = line.split(": ", 1)   # cut at the first ": " only
 
-        # Guard: a line that is not "<label>: <value>"
-        if len(key_val) != 2:
-            raise ValueError(
-                f"{CMD_X25519} printed a line that is not '<label>: <value>'.\n"
-                "\n"
-                f"The line: {line}"
-            )
+        
 
-        x25519_dict[key_val[0]] = key_val[1]
 
     # Guard: both labels must be there before we ask for them
     for label in (LBL_X25519_PRV, LBL_X25519_PBK):
         if label not in x25519_dict:
-            raise ValueError(
-                f"{CMD_X25519} printed no line with the label '{label}'.\n"
-                "\n"
-                f"Labels found: {list(x25519_dict)}\n"
-                "\n"
-                "Xray may have changed its output. Compare 'xray version' with the version in Jerry's README."
-            )
 
     cooked_gen_vals[GenKeys.reality_prv] = x25519_dict[LBL_X25519_PRV]
     cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict[LBL_X25519_PBK]
