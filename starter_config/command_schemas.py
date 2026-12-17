@@ -75,7 +75,7 @@ class CmdSchema:
     sample: str                     # a real output, shown in error messages. Throwaway values, never used on a server.
 
 
-# The number after each line = its index in the list the checker gives back.
+# The number after each line = its index in the list of lines (the output cut into lines, empty lines removed).
 
 UUID_SCHEMA: CmdSchema = CmdSchema(
     command=CMD_UUID,
