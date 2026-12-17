@@ -9,6 +9,7 @@ CMD_SHORT_ID: str = "openssl rand -hex 8"
 
 CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
 
+
 # ---- labels in the output of xray x25519 ----
 # If Xray renames one, change it here. The guard and the lookup both follow.
 LBL_X25519_PRV: str = "PrivateKey"
@@ -21,6 +22,7 @@ LBL_SHELL_DEC: str      = "decryption"
 LBL_SHELL_ENC: str      = "encryption"
 
 
+
 class GenKeys(StrEnum):
     uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
 
@@ -31,6 +33,11 @@ class GenKeys(StrEnum):
     reality_pbk = 'reality_pbk'    # link:   pbk
 
     short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
+
+
+
+def schema_checker(command:str):
+
 
 
 
@@ -61,6 +68,9 @@ def run_and_capture(commands: tuple[str, ...]) ->dict[str,str]:
         com_outs[command] = run_subprocess(command)
 
     return com_outs
+
+
+
 
 
 def lines_to_dict(input_command: str, lines: list[str], labels: tuple[str, ...]) -> dict[str,str]:
@@ -96,6 +106,8 @@ def lines_to_dict(input_command: str, lines: list[str], labels: tuple[str, ...])
             )
 
     return lines_dict
+
+
 
 
 def cook_xray_x25519(input_command: str, output:str , private_key_label:str , public_key_label: str) -> dict[str,str]:
