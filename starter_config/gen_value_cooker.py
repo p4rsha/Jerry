@@ -1,53 +1,24 @@
 import subprocess
-from enum import StrEnum
 
-from command_schemas import (
-    CMDS,
-    CMD_UUID,
-    CMD_SHORT_ID,
-    CMD_X25519, CMD_VLESSENC,
-    LBL_X25519_PRV, LBL_X25519_PBK,
-    LBL_SHELL_DEC, LBL_SHELL_ENC,
-)
-
-# ---- the lines Jerry keeps from each output (index in the list of lines, empty lines removed) ----
-KEEP_LINES: dict[str, tuple[int, ...]] = {
-    CMD_UUID:     (0,),      # the UUID
-    CMD_SHORT_ID: (0,),      # the short ID
-    CMD_X25519:   (0, 1),    # private key line, public key line
-    CMD_VLESSENC: (2, 3),    # "decryption" line, "encryption" line
-}
-
-
-
-
+from command_schemas import CMDS, SCHEMAS
 from schema_checker import check_lines
 
 # Runs the generator commands and cooks their output into the six generated values.
 #
 # The shape of each output is declared in command_schemas.py and checked by schema_checker.py.
 # So this file holds no guards: cooking starts from lines that were already checked.
+# The names of the six values (GenKeys) are declared in command_schemas.py too.
 
 
-class GenKeys(StrEnum):
-    uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
-
-    shell_dec   = 'shell_dec'      # config: "decryption"         the server string
-    shell_enc   = 'shell_enc'      # link:   the client string
-
-    reality_prv = 'reality_prv'    # config: "privateKey"
-    reality_pbk = 'reality_pbk'    # link:   pbk
-
-    short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
-
-
-# ---- the name each kept line gets (same order as KEEP_LINES) ----
-XRAY_TO_JERRY: dict[str, tuple[str, ...]] = {
-    CMD_UUID:     (GenKeys.uuid,),
-    CMD_SHORT_ID: (GenKeys.short_id,),
-    CMD_X25519:   (GenKeys.reality_prv, GenKeys.reality_pbk),
-    CMD_VLESSENC: (GenKeys.shell_dec, GenKeys.shell_enc),
-}
+# ---- the lines Jerry keeps from each output, and the name each kept line gets ----
+# Both are read off the schemas: a line is kept if it has a name in command_schemas.py.
+# So the position of a value is written in one place only, and these two cannot disagree.
+#
+# What they hold:
+#   KEEP_LINES      'xray x25519': (0, 1)                             'xray vlessenc': (2, 3)
+#   XRAY_TO_JERRY   'xray x25519': ('reality_prv', 'reality_pbk')     'xray vlessenc': ('shell_dec', 'shell_enc')
+KEEP_LINES: dict[str, tuple[int, ...]]    = {schema.command: schema.kept_indexes() for schema in SCHEMAS}
+XRAY_TO_JERRY: dict[str, tuple[str, ...]] = {schema.command: schema.kept_names()   for schema in SCHEMAS}
 
 
 

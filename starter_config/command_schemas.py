@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import StrEnum
 
 # What each generator command prints, declared in one place.
 #
@@ -26,6 +27,20 @@ LBL_X25519_PBK: str = "Password (PublicKey)"
 LBL_SHELL_AUTHMODE: str = "Authentication: X25519"   # the first line of the block we take
 LBL_SHELL_DEC: str      = "decryption"
 LBL_SHELL_ENC: str      = "encryption"
+
+
+# ---- the names of the six generated values ----
+# A line of a schema that carries one of these names is a line Jerry keeps (see LineSchema.name below).
+class GenKeys(StrEnum):
+    uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
+
+    shell_dec   = 'shell_dec'      # config: "decryption"         the server string
+    shell_enc   = 'shell_enc'      # link:   the client string
+
+    reality_prv = 'reality_prv'    # config: "privateKey"
+    reality_pbk = 'reality_pbk'    # link:   pbk
+
+    short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
 
 
 # ---- value forms ----
@@ -66,6 +81,7 @@ class LineSchema:
     start: str = ""         # the line must start with this text
     value: str = FORM_ANY   # what sits between start and end must have this form
     end: str = ""           # the line must end with this text
+    name: str = ""          # the GenKeys name of the value on this line. Empty = Jerry does not keep the line.
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,13 +90,34 @@ class CmdSchema:
     lines: tuple[LineSchema, ...]   # one entry per line the command prints, in order. Empty lines are not counted.
     sample: str                     # a real output, shown in error messages. Throwaway values, never used on a server.
 
+    def kept_indexes(self) -> tuple[int, ...]:
+        # The indexes of the lines Jerry keeps: the lines that have a name.
+        indexes: list[int] = []
+
+        for index in range(len(self.lines)):
+            if self.lines[index].name != "":
+                indexes.append(index)
+
+        return tuple(indexes)
+
+    def kept_names(self) -> tuple[str, ...]:
+        # The names of the lines Jerry keeps, in the same order as kept_indexes().
+        names: list[str] = []
+
+        for line in self.lines:
+            if line.name != "":
+                names.append(line.name)
+
+        return tuple(names)
+
 
 # The number after each line = its index in the list of lines (the output cut into lines, empty lines removed).
+# The label, the form and the name of a value sit on one row, so they cannot drift apart.
 
 UUID_SCHEMA: CmdSchema = CmdSchema(
     command=CMD_UUID,
     lines=(
-        LineSchema(what="the UUID", value=FORM_UUID),                                                           # 0
+        LineSchema(what="the UUID", value=FORM_UUID, name=GenKeys.uuid),                                        # 0
     ),
     sample="650fc087-058b-437d-af8a-467760f219d3",
 )
@@ -88,7 +125,7 @@ UUID_SCHEMA: CmdSchema = CmdSchema(
 SHORT_ID_SCHEMA: CmdSchema = CmdSchema(
     command=CMD_SHORT_ID,
     lines=(
-        LineSchema(what="the short ID", value=FORM_HEX16),                                                      # 0
+        LineSchema(what="the short ID", value=FORM_HEX16, name=GenKeys.short_id),                               # 0
     ),
     sample="49d9bf04c5eb970b",
 )
@@ -96,9 +133,9 @@ SHORT_ID_SCHEMA: CmdSchema = CmdSchema(
 X25519_SCHEMA: CmdSchema = CmdSchema(
     command=CMD_X25519,
     lines=(
-        LineSchema(what="REALITY private key", start=f"{LBL_X25519_PRV}: ", value=FORM_KEY32),                  # 0
-        LineSchema(what="REALITY public key",  start=f"{LBL_X25519_PBK}: ", value=FORM_KEY32),                  # 1
-        LineSchema(what="hash, not used",      start="Hash32: "),                                               # 2
+        LineSchema(what="REALITY private key", start=f"{LBL_X25519_PRV}: ", value=FORM_KEY32, name=GenKeys.reality_prv),   # 0
+        LineSchema(what="REALITY public key",  start=f"{LBL_X25519_PBK}: ", value=FORM_KEY32, name=GenKeys.reality_pbk),   # 1
+        LineSchema(what="hash, not used",      start="Hash32: "),                                                          # 2
     ),
     sample=(
         "PrivateKey: sLme5-YOe8w8cHD3e7CWoblsJ891-5kaBMhjGnxvTHk\n"
@@ -110,13 +147,13 @@ X25519_SCHEMA: CmdSchema = CmdSchema(
 VLESSENC_SCHEMA: CmdSchema = CmdSchema(
     command=CMD_VLESSENC,
     lines=(
-        LineSchema(what="notice, not used"),                                                                    # 0
-        LineSchema(what="marker of the X25519 block", start=LBL_SHELL_AUTHMODE),                                # 1
-        LineSchema(what="shell server string", start=f'"{LBL_SHELL_DEC}": "', value=FORM_SHELL_DEC, end='"'),   # 2
-        LineSchema(what="shell client string", start=f'"{LBL_SHELL_ENC}": "', value=FORM_SHELL_ENC, end='"'),   # 3
-        LineSchema(what="marker of the ML-KEM-768 block, not used"),                                            # 4
-        LineSchema(what="ML-KEM-768 server string, not used"),                                                  # 5
-        LineSchema(what="ML-KEM-768 client string, not used"),                                                  # 6
+        LineSchema(what="notice, not used"),                                                                                            # 0
+        LineSchema(what="marker of the X25519 block", start=LBL_SHELL_AUTHMODE),                                                        # 1
+        LineSchema(what="shell server string", start=f'"{LBL_SHELL_DEC}": "', value=FORM_SHELL_DEC, end='"', name=GenKeys.shell_dec),   # 2
+        LineSchema(what="shell client string", start=f'"{LBL_SHELL_ENC}": "', value=FORM_SHELL_ENC, end='"', name=GenKeys.shell_enc),   # 3
+        LineSchema(what="marker of the ML-KEM-768 block, not used"),                                                                    # 4
+        LineSchema(what="ML-KEM-768 server string, not used"),                                                                          # 5
+        LineSchema(what="ML-KEM-768 client string, not used"),                                                                          # 6
     ),
     sample=(
         "Choose one Authentication to use, do not mix them. Ephemeral key exchange is Post-Quantum safe anyway.\n"
@@ -133,3 +170,31 @@ VLESSENC_SCHEMA: CmdSchema = CmdSchema(
 
 
 SCHEMAS: tuple[CmdSchema, ...] = (UUID_SCHEMA, SHORT_ID_SCHEMA, X25519_SCHEMA, VLESSENC_SCHEMA)
+
+
+def check_names() -> None:
+    # Guard for this file itself: every name of GenKeys must sit on exactly one line of the schemas.
+    # A name on no line would leave a value out. A name on two lines would let one value overwrite the other.
+
+    used: list[str] = []
+
+    for schema in SCHEMAS:
+        for name in schema.kept_names():
+            used.append(name)
+
+    for key in GenKeys:
+        if used.count(key) != 1:
+            raise ValueError(
+                f"The name '{key}' sits on {used.count(key)} lines of the schemas in command_schemas.py.\n"
+                "\n"
+                "Every name of GenKeys must sit on exactly one line."
+            )
+
+    for name in used:
+        if name not in list(GenKeys):
+            raise ValueError(
+                f"A line of the schemas in command_schemas.py has the name '{name}', which is not in GenKeys."
+            )
+
+
+check_names()   # runs once, when the file is imported
