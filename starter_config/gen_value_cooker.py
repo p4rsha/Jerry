@@ -14,12 +14,18 @@ CMDS: tuple[str, ...] = (CMD_UUID, CMD_VLESSENC, CMD_X25519, CMD_SHORT_ID)
 LBL_X25519_PRV: str = "PrivateKey"
 LBL_X25519_PBK: str = "Password (PublicKey)"
 
+# ---- labels in the output of xray vlessenc ----
+# "shell" = VLESS Encryption, the layer inside REALITY (study notes, frame 1.4.3)
+LBL_SHELL_AUTHMODE: str = "Authentication: X25519"   # the first line of the block we take
+LBL_SHELL_DEC: str      = "decryption"
+LBL_SHELL_ENC: str      = "encryption"
+
 
 class GenKeys(StrEnum):
     uuid        = 'uuid'           # config: "id"                 link: the user ID, same text
 
-    vless_dec   = 'vless_dec'      # config: "decryption"         the server string
-    vless_enc   = 'vless_enc'      # link:   the client string
+    shell_dec   = 'shell_dec'      # config: "decryption"         the server string
+    shell_enc   = 'shell_enc'      # link:   the client string
 
     reality_prv = 'reality_prv'    # config: "privateKey"
     reality_pbk = 'reality_pbk'    # link:   pbk
@@ -107,11 +113,68 @@ def cook_gen_vals(com_outs:dict[str,str]) -> dict[str,str]:
     cooked_gen_vals[GenKeys.reality_prv] = x25519_dict[LBL_X25519_PRV]
     cooked_gen_vals[GenKeys.reality_pbk] = x25519_dict[LBL_X25519_PBK]
 
+    # ---- xray vlessenc: the shell's pair ----
+    vlessenc_split: list[str] = com_outs[CMD_VLESSENC].splitlines()
+    clean_vlessenc_split: list[str] = [line for line in vlessenc_split if line != ""]   # doing this first, so a changed empty line does not shift the indexes
+
+    # After the notice line: the X25519 block. Its marker line, then the pair.
+    vlessenc_x25519: list[str] = clean_vlessenc_split[1:4]
+
+    # Guard: the block has its 3 lines
+    if len(vlessenc_x25519) != 3:
+        raise ValueError(
+            f"{CMD_VLESSENC} produced an unexpected output format.\n"
+            "\n"
+            "Expected, after the notice line:\n"
+            f"  {LBL_SHELL_AUTHMODE}...\n"
+            f'  "{LBL_SHELL_DEC}": "<value>"\n'
+            f'  "{LBL_SHELL_ENC}": "<value>"\n'
+            "\n"
+            "Got:\n"
+            f"{com_outs[CMD_VLESSENC]}"
+        )
+
+    # Guard: it is the X25519 block, not the ML-KEM-768 one
+    if not vlessenc_x25519[0].startswith(LBL_SHELL_AUTHMODE):
+        raise ValueError(
+            f"{CMD_VLESSENC} did not print the X25519 block where Jerry expects it.\n"
+            "\n"
+            f"Expected a line that starts with: {LBL_SHELL_AUTHMODE}\n"
+            f"Got: {vlessenc_x25519[0]}"
+        )
+
+    vlessenc_x25519_dict: dict[str,str] = {}
+
+    for line in vlessenc_x25519[1:]:   # skip the marker line
+        key_val: list[str] = line.split(": ", 1)   # cut at the first ": " only
+
+        # Guard: a line that is not "<label>": "<value>"
+        if len(key_val) != 2:
+            raise ValueError(
+                f"{CMD_VLESSENC} printed a line that is not '\"<label>\": \"<value>\"'.\n"
+                "\n"
+                f"The line: {line}"
+            )
+
+        vlessenc_x25519_dict[key_val[0].strip('"')] = key_val[1].strip('"')   # label and value without their quotes
+
+    # Guard: both labels must be there before we ask for them
+    for label in (LBL_SHELL_DEC, LBL_SHELL_ENC):
+        if label not in vlessenc_x25519_dict:
+            raise ValueError(
+                f"{CMD_VLESSENC} printed no line with the label '{label}' in the X25519 block.\n"
+                "\n"
+                f"Labels found: {list(vlessenc_x25519_dict)}\n"
+                "\n"
+                "Xray may have changed its output. Compare 'xray version' with the version in Jerry's README."
+            )
+
+    cooked_gen_vals[GenKeys.shell_dec] = vlessenc_x25519_dict[LBL_SHELL_DEC]
+    cooked_gen_vals[GenKeys.shell_enc] = vlessenc_x25519_dict[LBL_SHELL_ENC]
+
     return cooked_gen_vals
 
 
-
-    
-
 if __name__ == "__main__":
-    print(run_and_capture(CMDS))
+    for key, value in cook_gen_vals(run_and_capture(CMDS)).items():
+        print(f"{key}: {value}")
