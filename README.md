@@ -163,7 +163,7 @@ starter_config/
   key_chain.py              The JSON keys of the configuration, one class for each JSON object.
   declarations.py           The values that are fixed by the design.
   input_parser.py           Reads the values the user provides.
-  command_schemas.py        Declares what each generator command prints.
+  command_schemas.py        Declares what each generator command prints and names the values Jerry takes from it.
   schema_checker.py         Checks the output of each generator command against its declaration.
   gen_value_cooker.py       Runs the generator commands and takes the values out of their output.
   value_vault.py            Holds all values in one place: fixed, provided and generated.
