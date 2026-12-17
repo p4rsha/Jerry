@@ -41,6 +41,15 @@ class GenKeys(StrEnum):
     short_id    = 'short_id'       # config: "shortIds" (a list)  link: sid, same text
 
 
+# ---- the name each kept line gets (same order as KEEP_LINES) ----
+KEEP_NAMES: dict[str, tuple[str, ...]] = {
+    CMD_UUID:     (GenKeys.uuid,),
+    CMD_SHORT_ID: (GenKeys.short_id,),
+    CMD_X25519:   (GenKeys.reality_prv, GenKeys.reality_pbk),
+    CMD_VLESSENC: (GenKeys.shell_dec, GenKeys.shell_enc),
+}
+
+
 
 def run_subprocess(command: str) -> str:
     words: list[str] = command.split()   # the list that subprocess expects; also drops stray spaces and \n
@@ -105,26 +114,25 @@ def output_blob_proc(blobs: dict[str,str]) -> dict[str,list[str]]:
 
 
 def line_cleaner(processed_blobs: dict[str, list[str]]) -> dict[str,str]:
+    # Takes {<command>: <its kept lines>} and gives back the six values: {<GenKeys name>: <value>}
 
     clean_dict: dict[str,str] = {}
 
     for cmd_key in processed_blobs:
         staged_lines: list[str] = processed_blobs[cmd_key]
+        names: tuple[str, ...] = KEEP_NAMES[cmd_key]           # the name of each kept line, same order
 
-        for line in staged_lines:
+        for index in range(len(staged_lines)):
+            line: str = staged_lines[index]
+
+            # The value is what comes after the label.
+            # A line without a label (UUID, short ID) does not split, so it is the value itself.
             line_comps: list[str] = line.split(': ', 1)
+            value: str = line_comps[-1].strip('"')             # [-1] = the last item. The quotes are from xray vlessenc.
 
-            # check?
-
-            clean_dict[cmd_key] = line_comps[1]
+            clean_dict[names[index]] = value
 
     return clean_dict
-
-
-
-
-        
-
 
 
 
