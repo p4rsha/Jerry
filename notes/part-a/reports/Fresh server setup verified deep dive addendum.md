@@ -2,9 +2,13 @@
 
 Date: 2026-12-23. This file belongs to the report `Fresh server setup verified deep dive.md` in the same folder.
 
-The report was written before Debian could be booted in the test lab, and before a part of the planned tests had run. Both happened on 2026-12-23, in two more rounds of live tests. This file says what those tests change.
+> **Folded into the report on 2026-12-23.** Everything below is now part of [the report](Fresh%20server%20setup%20verified%20deep%20dive.md) itself, so the report is the one file to work from. This file stays as the record of what changed and why. Where the two files differ today, the report wins.
 
-**How to use it.** Where this file and the report differ, this file wins. The report itself was not edited, apart from one line at its top that points here, so marks that you have made in its tables are safe. Every correction below names the step and the row of the report that it replaces. The evidence is in the research notes 33 to 40, next to the other notes. Notes 37 to 40 tested a draft of this file. Where they say "the draft", they mean an earlier version of Part 1, and everything that they found wrong in it is corrected here.
+The report was written before Debian could be booted in the test lab, and before a part of the planned tests had run. Both happened on 2026-12-23, in two more rounds of live tests. This file says what those tests changed.
+
+**How to read it.** This file was written against the first version of the report (commit `753b1dc`). Where it says "the report", "the report's block" or "report line 278", it means that first version, and the line numbers no longer fit the report of today. Every correction below names the step and the row that it replaced. The report was not edited while this file was written. The corrections were folded in afterwards, once it was clear that the tables of the report held no marks yet. The evidence is in the research notes 33 to 40, next to the other notes. Notes 37 to 40 tested a draft of this file. Where they say "the draft", they mean an earlier version of Part 1, and everything that they found wrong in it is corrected here.
+
+Three things read differently in the report of today. It calls the corrections 1 to 12 and not C1 to C12, because C1 to C7 are also the names of tests of the second lab round. Row N-053 stays in its checklist as an option that is off, with the words "not needed on 13", where Part 3 below says "leave out". And the tables of Part 5 stand in its section "What was tested live, and what was not", together with the tests of the earlier rounds.
 
 Proof labels as in the report: **lab 24**, **lab 26**, **lab 13** mean tested in a virtual machine with Ubuntu 24.04, Ubuntu 26.04 or Debian 13. Debian 13 always means the official cloud image `debian-13-genericcloud-amd64`. On Ubuntu, "standard image" and "minimal image" are Canonical's two cloud images. All machines were emulated and slow, so no time in this file is the time of a real server. Test names like T37-2 point into the notes: T37-2 is in note 37.
 
